@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+window.__RACING_GAME_BOOTED__ = true;
+clearTimeout(window.__RACING_BOOT_TIMEOUT);
 import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/loaders/GLTFLoader.js';
 
 const scene = new THREE.Scene();
