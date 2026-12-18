@@ -11,7 +11,7 @@ export function addCinematicCity(scene){
  const hill=new THREE.Mesh(new THREE.SphereGeometry(1,20,12),new THREE.MeshStandardMaterial({color:0x51404e,roughness:1}));
  hill.scale.set(980,175,300);hill.position.set(0,55,-1420);group.add(hill);
  const sign=new THREE.Mesh(new THREE.PlaneGeometry(190,48),new THREE.MeshBasicMaterial({map:makeSignTexture(),transparent:false,side:THREE.DoubleSide}));
- sign.position.set(0,205,-1170);group.add(sign);
+ sign.position.set(0,205,1170);group.add(sign);
  const palmTrunk=new THREE.CylinderGeometry(.22,.48,10,5),trunkMat=new THREE.MeshStandardMaterial({color:0x75513b,roughness:1});
  const trunk=new THREE.InstancedMesh(palmTrunk,trunkMat,42),dummy=new THREE.Object3D();
  const leafGeo=new THREE.ConeGeometry(.42,6.5,5);leafGeo.rotateX(Math.PI/2);
