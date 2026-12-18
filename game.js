@@ -3,8 +3,8 @@ import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.169.0/examples/
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x9ac4d2);
-scene.fog = new THREE.Fog(0x9ac4d2, 120, 520);
-const camera = new THREE.PerspectiveCamera(65, innerWidth/innerHeight, .1, 900);
+scene.fog = new THREE.Fog(0x9ac4d2, 650, 3400);
+const camera = new THREE.PerspectiveCamera(65, innerWidth/innerHeight, .1, 5000);
 camera.position.set(0,7,-14);
 const renderer = new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
@@ -29,10 +29,10 @@ const paint=mat(0x1767b3,.23,.72), black=mat(0x101416,.4,.25), chrome=mat(0xb8c3
 function box(p,w,h,d,m,x,y,z){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;p.add(o);return o;}
 function cyl(p,r1,r2,h,m,x,y,z,rz=0){const o=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,20),m);o.position.set(x,y,z);o.rotation.z=rz;o.castShadow=true;p.add(o);return o;}
 // Load a real BMW M4 Competition GLB model (CC BY 4.0); keep a fallback only if the remote asset fails.
-const fallback=box(car,2.05,.65,4.45,paint,0,.8,0);box(car,1.7,.7,2.1,glass,0,1.35,-.35);
-const wheelMeshes=[];for(const x of [-.78,.78])for(const z of [-1.4,1.4]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.28,20),rubber);w.rotation.z=Math.PI/2;w.position.set(x,.43,z);car.add(w);wheelMeshes.push(w);}
+const fallbackGroup=new THREE.Group();car.add(fallbackGroup);const fallback=box(fallbackGroup,2.05,.65,4.45,paint,0,.8,0);box(fallbackGroup,1.7,.7,2.1,glass,0,1.35,-.35);
+const wheelMeshes=[];for(const x of [-.78,.78])for(const z of [-1.4,1.4]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.28,20),rubber);w.rotation.z=Math.PI/2;w.position.set(x,.43,z);fallbackGroup.add(w);wheelMeshes.push(w);}
 const BMW_MODEL='https://raw.githubusercontent.com/coopercodes/bmwGLB/main/bmw_m4_competition_m_package.glb';
-new GLTFLoader().load(BMW_MODEL,gltf=>{const model=gltf.scene;model.rotation.y=Math.PI;let bounds=new THREE.Box3().setFromObject(model);let size=bounds.getSize(new THREE.Vector3());if(size.x>size.z){model.rotation.y+=Math.PI/2;bounds.setFromObject(model);size=bounds.getSize(new THREE.Vector3());}const scale=4.55/Math.max(size.z,.01);model.scale.setScalar(scale);bounds.setFromObject(model);model.position.y=-bounds.min.y;fallback.visible=false;for(const w of wheelMeshes)w.visible=false;car.add(model);car.userData.realBMW=true;message.textContent='BMW M4 COMPETITION — READY';},undefined,error=>{console.error('BMW model load failed',error);message.textContent='BMW MODEL COULD NOT LOAD — USING FALLBACK';});
+new GLTFLoader().load(BMW_MODEL,gltf=>{const model=gltf.scene;model.rotation.y=Math.PI;let bounds=new THREE.Box3().setFromObject(model);let size=bounds.getSize(new THREE.Vector3());if(size.x>size.z){model.rotation.y+=Math.PI/2;bounds.setFromObject(model);size=bounds.getSize(new THREE.Vector3());}const scale=4.55/Math.max(size.z,.01);model.scale.setScalar(scale);bounds.setFromObject(model);model.position.y=-bounds.min.y;fallbackGroup.visible=false;car.add(model);car.userData.realBMW=true;message.textContent='BMW M4 COMPETITION — READY';},undefined,error=>{console.error('BMW model load failed',error);message.textContent='BMW MODEL COULD NOT LOAD — USING FALLBACK';});
 const nitroGlow=new THREE.PointLight(0x28aaff,0,12);nitroGlow.position.set(0,.5,-2.8);car.add(nitroGlow);
 const skidMat=new THREE.MeshBasicMaterial({color:0x101313,transparent:true,opacity:.48});const skids=[];
 function skid(x,z,a){const m=new THREE.Mesh(new THREE.PlaneGeometry(.18,1.3),skidMat);m.rotation.x=-Math.PI/2;m.rotation.z=-a;m.position.set(x,.008,z);scene.add(m);skids.push(m);if(skids.length>130)scene.remove(skids.shift());}
