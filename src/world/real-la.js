@@ -36,7 +36,26 @@ function makeRoadMesh(ways){
  const geo=new THREE.BufferGeometry();
  geo.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));
  geo.computeVertexNormals();
- return new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:0x202a32,roughness:.92,metalness:.02}));
+ return new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:0x20252d,roughness:.34,metalness:.16}));
+}
+function makeRoadMarkings(ways){
+ const points=[];
+ for(const way of ways){
+  const type=way.tags?.highway||"";
+  if(!["motorway","trunk","primary","secondary"].includes(type))continue;
+  const pts=(way.geometry||[]).map(p=>localPoint(p.lat,p.lon));
+  for(let i=1;i<pts.length;i++){
+   const [ax,az]=pts[i-1],[bx,bz]=pts[i],dx=bx-ax,dz=bz-az,len=Math.hypot(dx,dz);
+   if(len<18)continue;
+   const dash=Math.min(7,len/4),gap= Math.min(7,len/4);
+   for(let d=0;d<len;d+=dash+gap){
+    const end=Math.min(len,d+dash);
+    points.push(ax+dx/len*d,.035,az+dz/len*d,bx===ax?ax:ax+dx/len*end,.035,az+dz/len*end);
+   }
+  }
+ }
+ const geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.Float32BufferAttribute(points,3));
+ return new THREE.LineSegments(geo,new THREE.LineBasicMaterial({color:0xd9d8d1,transparent:true,opacity:.72}));
 }
 function makeBuildings(scene,ways){
  const palette=[0x555d68,0x69717b,0x444e5b,0x777b80,0x394b59,0x6a625c,0x4c5961];
@@ -84,18 +103,19 @@ export async function makeRealLADistrict(scene){
   if(roads.length<20)throw new Error("The returned street network is incomplete");
   const ground=new THREE.Mesh(new THREE.PlaneGeometry(6500,6500),new THREE.MeshStandardMaterial({color:0x303b3e,roughness:1}));
   ground.rotation.x=-Math.PI/2;ground.position.y=-.12;ground.receiveShadow=true;scene.add(ground);
-  const roadMesh=makeRoadMesh(roads);scene.add(roadMesh);
+  const roadMesh=makeRoadMesh(roads);scene.add(roadMesh);scene.add(makeRoadMarkings(roads));
   const buildingData=makeBuildings(scene,buildings);
   const sun=new THREE.DirectionalLight(0xffc99b,.28);sun.position.set(-110,170,90);scene.add(sun);
   const hemi=new THREE.HemisphereLight(0x6b75d8,0x11162d,.65);scene.add(hemi);
   const ambient=new THREE.AmbientLight(0x46518a,.35);scene.add(ambient);
-  const setNight=night=>{
-   sun.intensity=night?.28:1.55;sun.color.set(night?0x8094ff:0xffdfb5);
-   hemi.intensity=night?.65:1.2;hemi.color.set(night?0x6b75d8:0xd7e9f4);
-   hemi.groundColor.set(night?0x11162d:0x475343);ambient.intensity=night?.35:.5;
+  const setLightingMode=mode=>{
+   if(mode==="night"){sun.intensity=.28;sun.color.set(0x8094ff);hemi.intensity=.65;hemi.color.set(0x6b75d8);hemi.groundColor.set(0x11162d);ambient.intensity=.35;}
+   else if(mode==="sunset"){sun.intensity=1.05;sun.color.set(0xffa66f);hemi.intensity=.82;hemi.color.set(0xc17b91);hemi.groundColor.set(0x493344);ambient.intensity=.42;}
+   else{sun.intensity=1.55;sun.color.set(0xffdfb5);hemi.intensity=1.2;hemi.color.set(0xd7e9f4);hemi.groundColor.set(0x475343);ambient.intensity=.5;}
   };
-  setNight(true);
-  return {sun,hemi,ambient,setNight,isRealMap:true,roadCount:roads.length,buildingCount:buildingData.count,roadPaths:roads.map(w=>(w.geometry||[]).map(p=>localPoint(p.lat,p.lon))).filter(p=>p.length>2)};
+  const setNight=night=>setLightingMode(night?"night":"day");
+  setLightingMode("sunset");
+  return {sun,hemi,ambient,setNight,setLightingMode,isRealMap:true,roadCount:roads.length,buildingCount:buildingData.count,roadPaths:roads.map(w=>(w.geometry||[]).map(p=>localPoint(p.lat,p.lon))).filter(p=>p.length>2)};
  }catch(error){
   console.warn("Real Los Angeles map could not be loaded; using the existing local fallback.",error);
   const fallback=makeProceduralDistrict(scene);
