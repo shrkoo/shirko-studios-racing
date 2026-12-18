@@ -45,7 +45,7 @@ for(const x of [-.78,.78]){
  // kidney grille
 }
 box(car,.82,.4,.08,black,0,.78,2.31);
-for(const x of [-.22,.22]){const kidney=new THREE.Mesh(new THREE.RoundedBoxGeometry(.27,.3,.1,3,.06),chrome);kidney.position.set(x,.8,2.37);car.add(kidney);for(let j=0;j<4;j++)box(car,.025,.27,.025,black,x-.09+j*.06,.8,2.43);}
+for(const x of [-.22,.22]){const kidney=new THREE.Mesh(new THREE.BoxGeometry(.27,.3,.1),chrome);kidney.position.set(x,.8,2.37);car.add(kidney);for(let j=0;j<4;j++)box(car,.025,.27,.025,black,x-.09+j*.06,.8,2.43);}
 for(const x of [-.78,.78])for(const z of [-1.48,1.48]){const wheel=new THREE.Group();wheel.position.set(x,.47,z);car.add(wheel);const tyre=new THREE.Mesh(new THREE.CylinderGeometry(.44,.44,.28,24),rubber);tyre.rotation.z=Math.PI/2;wheel.add(tyre);const rim=new THREE.Mesh(new THREE.CylinderGeometry(.25,.25,.3,16),chrome);rim.rotation.z=Math.PI/2;wheel.add(rim);for(let j=0;j<5;j++){const spoke=box(wheel,.035,.42,.04,chrome,0,0,0);spoke.rotation.z=j*Math.PI/5;} }
 box(car,1.8,.12,.12,chrome,0,1.92,-1.45);
 const plate=box(car,.55,.18,.035,mat(0xece8d9),0,.72,2.39);
