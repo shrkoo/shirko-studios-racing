@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/loaders/GLTFLoader.js';
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x9ac4d2);
@@ -15,41 +16,23 @@ scene.add(new THREE.HemisphereLight(0xe4f5ff,0x59604a,2));
 const sun=new THREE.DirectionalLight(0xffe4bd,3.2); sun.position.set(-80,120,45); sun.castShadow=true;
 sun.shadow.mapSize.set(2048,2048); sun.shadow.camera.left=-140;sun.shadow.camera.right=140;sun.shadow.camera.top=140;sun.shadow.camera.bottom=-140;scene.add(sun);
 const mat=(c,r=.75,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(1200,1200),mat(0x8c9877));ground.rotation.x=-Math.PI/2;ground.position.y=-.22;ground.receiveShadow=true;scene.add(ground);
-const asphalt=mat(0x292d30,.95), line=mat(0xe9e3ce), sidewalk=mat(0xb9b5a8), concrete=mat(0x9b9b91), glass=new THREE.MeshPhysicalMaterial({color:0x172b38,roughness:.13,metalness:.45,clearcoat:1});
-function plane(w,d,m,x,z,y=-.12){const o=new THREE.Mesh(new THREE.PlaneGeometry(w,d),m);o.rotation.x=-Math.PI/2;o.position.set(x,y,z);o.receiveShadow=true;scene.add(o);return o;}
-plane(190,190,asphalt,0,0);
-for(let k=-2;k<=2;k++){for(let i=-85;i<=85;i+=12){plane(4,.16,line,i,k*38,-.105);plane(.16,4,line,k*38,i,-.105);}}
-for(let s of [-1,1]){plane(190,3,sidewalk,0,s*17,-.09);plane(3,190,sidewalk,s*17,0,-.09);}
-for(let x=-90;x<=90;x+=18){for(let z=-90;z<=90;z+=18){if(Math.abs(x)<20||Math.abs(z)<20)continue;const h=12+Math.random()*65,w=6+Math.random()*7,d=6+Math.random()*7;const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat([0xaaa99e,0x7d898a,0xc0b8a5,0x687a80,0x8f9690][Math.floor(Math.random()*5)]));b.position.set(x+(Math.random()-.5)*3,h/2,z+(Math.random()-.5)*3);b.castShadow=true;b.receiveShadow=true;scene.add(b);for(let y=5;y<h-2;y+=12){const win=new THREE.Mesh(new THREE.BoxGeometry(w+.02,.65,.08),mat(0x526d78,.3,.2));win.position.set(b.position.x,y,b.position.z+d/2+.05);scene.add(win);}}}
-// Downtown skyline in the distance and the Hollywood hills
-for(let i=0;i<20;i++){const h=55+Math.random()*90,w=9+Math.random()*10,d=9+Math.random()*10;const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(0x64787b));b.position.set(-130+i*14,h/2, -175-Math.random()*35);scene.add(b);}
-const hillMat=mat(0x667b57);for(let i=0;i<7;i++){const hill=new THREE.Mesh(new THREE.SphereGeometry(1,16,10),hillMat);hill.scale.set(42+Math.random()*30,13+Math.random()*12,24);hill.position.set(-80+i*35,12,-260);scene.add(hill);}
-const palmTrunk=mat(0x806344), palmLeaf=mat(0x2d6243);
-function palm(x,z){const t=new THREE.Mesh(new THREE.CylinderGeometry(.22,.38,8,7),palmTrunk);t.position.set(x,4,z);t.rotation.z=(Math.random()-.5)*.1;scene.add(t);for(let i=0;i<8;i++){const a=i*Math.PI/4;const leaf=new THREE.Mesh(new THREE.ConeGeometry(.42,6,5),palmLeaf);leaf.position.set(x+Math.sin(a)*2,8.2,z+Math.cos(a)*2);leaf.rotation.z=Math.PI/2-Math.cos(a)*.5;leaf.rotation.x=Math.sin(a)*.5;scene.add(leaf);}}
-for(let i=-8;i<=8;i++){palm(i*11,21);palm(i*11,-21);}
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(7000,7000),mat(0x747a70));ground.rotation.x=-Math.PI/2;ground.position.y=-.3;ground.receiveShadow=true;scene.add(ground);
+const asphalt=mat(0x292d30,.96), line=mat(0xe9e3ce), sidewalk=mat(0xb9b5a8), glass=new THREE.MeshPhysicalMaterial({color:0x172b38,roughness:.13,metalness:.45,clearcoat:1});
+const MAP={lat:34.0430,lon:-118.2500};
+function project(lat,lon){return {x:(lon-MAP.lon)*92300,z:-(lat-MAP.lat)*111320};}
+function addRoad(a,b,width){const dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz);if(len<.2)return;const px=-dz/len*width/2,pz=dx/len*width/2;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([a.x+px,.005,a.z+pz,a.x-px,.005,a.z-pz,b.x+px,.005,b.z+pz,b.x-px,.005,b.z-pz],3));g.setIndex([0,1,2,2,1,3]);g.computeVertexNormals();const m=new THREE.Mesh(g,asphalt);m.receiveShadow=true;scene.add(m);}
+function addBuilding(nodes,tags){if(nodes.length<4)return;const pts=nodes.map(n=>project(n.lat,n.lon));const shape=new THREE.Shape();shape.moveTo(pts[0].x,-pts[0].z);for(let i=1;i<pts.length;i++)shape.lineTo(pts[i].x,-pts[i].z);shape.closePath();const raw=parseFloat(tags.height)||((parseInt(tags['building:levels'])||3)*3.2);const h=THREE.MathUtils.clamp(raw,5,95);const g=new THREE.ExtrudeGeometry(shape,{depth:h,bevelEnabled:false});g.rotateX(-Math.PI/2);const colors=[0xaaa99e,0x7d898a,0xc0b8a5,0x687a80,0x8f9690];const m=new THREE.Mesh(g,mat(colors[Math.abs(Math.round(pts[0].x+pts[0].z))%colors.length]));m.position.y=0;m.castShadow=true;m.receiveShadow=true;scene.add(m);}
+async function loadRealLosAngeles(){const query='[out:json][timeout:35];(way[highway](34.035,-118.275,34.061,-118.222);way[building](34.035,-118.275,34.061,-118.222););out body;>;out skel qt;';const urls=['https://overpass-api.de/api/interpreter?data=','https://overpass.kumi.systems/api/interpreter?data='];let data=null;for(const base of urls){try{const res=await fetch(base+encodeURIComponent(query));if(!res.ok)continue;data=await res.json();if(data.elements?.length)break;}catch(e){}}if(!data){message.textContent='LOS ANGELES MAP DATA UNAVAILABLE — CHECK CONNECTION';return;}const nodes=new Map();for(const e of data.elements)if(e.type==='node')nodes.set(e.id,e);let roads=0,buildings=0;for(const e of data.elements){if(e.type!=='way'||!e.nodes)continue;const pts=e.nodes.map(id=>nodes.get(id)).filter(Boolean);if(e.tags?.highway&&pts.length>1){let w=4;const h=e.tags.highway;if(['motorway','trunk'].includes(h))w=15;else if(['primary','secondary'].includes(h))w=11;else if(['tertiary'].includes(h))w=8;else if(['residential','unclassified'].includes(h))w=6;else if(['service'].includes(h))w=4;for(let i=1;i<pts.length;i++)addRoad(project(pts[i-1].lat,pts[i-1].lon),project(pts[i].lat,pts[i].lon),w);roads++;}if(e.tags?.building&&buildings<900&&pts.length>3){addBuilding(pts,e.tags);buildings++;}}message.textContent='DOWNTOWN LOS ANGELES — REAL OPENSTREETMAP DATA';console.info('LA map loaded',roads,'roads',buildings,'buildings');}
+loadRealLosAngeles();
 const car=new THREE.Group();scene.add(car);
 const paint=mat(0x1767b3,.23,.72), black=mat(0x101416,.4,.25), chrome=mat(0xb8c3c7,.2,.85), rubber=mat(0x111315);
 function box(p,w,h,d,m,x,y,z){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;p.add(o);return o;}
 function cyl(p,r1,r2,h,m,x,y,z,rz=0){const o=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,20),m);o.position.set(x,y,z);o.rotation.z=rz;o.castShadow=true;p.add(o);return o;}
-// Detailed, original BMW-inspired sports coupe body (procedural geometry; no external model dependency)
-box(car,2.08,.48,4.55,paint,0,.78,0);
-box(car,1.94,.18,2.05,paint,0,1.02,-.75);
-const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.7,.78,2.12),glass);cabin.position.set(0,1.38,-.48);cabin.castShadow=true;car.add(cabin);
-box(car,1.86,.13,1.96,paint,0,1.82,-.48);
-box(car,2.02,.16,.28,black,0,.63,2.15);
-box(car,2.02,.18,.28,black,0,.63,-2.16);
-for(const x of [-.78,.78]){
- box(car,.48,.19,.09,mat(0xf4f5ee,.2),x,.88,2.28);
- box(car,.48,.16,.09,mat(0xff2636,.2),x,.88,-2.28);
- // kidney grille
-}
-box(car,.82,.4,.08,black,0,.78,2.31);
-for(const x of [-.22,.22]){const kidney=new THREE.Mesh(new THREE.BoxGeometry(.27,.3,.1),chrome);kidney.position.set(x,.8,2.37);car.add(kidney);for(let j=0;j<4;j++)box(car,.025,.27,.025,black,x-.09+j*.06,.8,2.43);}
-for(const x of [-.78,.78])for(const z of [-1.48,1.48]){const wheel=new THREE.Group();wheel.position.set(x,.47,z);car.add(wheel);const tyre=new THREE.Mesh(new THREE.CylinderGeometry(.44,.44,.28,24),rubber);tyre.rotation.z=Math.PI/2;wheel.add(tyre);const rim=new THREE.Mesh(new THREE.CylinderGeometry(.25,.25,.3,16),chrome);rim.rotation.z=Math.PI/2;wheel.add(rim);for(let j=0;j<5;j++){const spoke=box(wheel,.035,.42,.04,chrome,0,0,0);spoke.rotation.z=j*Math.PI/5;} }
-box(car,1.8,.12,.12,chrome,0,1.92,-1.45);
-const plate=box(car,.55,.18,.035,mat(0xece8d9),0,.72,2.39);
-const exhausts=[];for(const x of [-.65,.65]){const e=cyl(car,.09,.09,.18,chrome,x,.55,-2.3,Math.PI/2);exhausts.push(e);}
+// Load a real BMW M4 Competition GLB model (CC BY 4.0); keep a fallback only if the remote asset fails.
+const fallback=box(car,2.05,.65,4.45,paint,0,.8,0);box(car,1.7,.7,2.1,glass,0,1.35,-.35);
+const wheelMeshes=[];for(const x of [-.78,.78])for(const z of [-1.4,1.4]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.28,20),rubber);w.rotation.z=Math.PI/2;w.position.set(x,.43,z);car.add(w);wheelMeshes.push(w);}
+const BMW_MODEL='https://raw.githubusercontent.com/coopercodes/bmwGLB/main/bmw_m4_competition_m_package.glb';
+new GLTFLoader().load(BMW_MODEL,gltf=>{const model=gltf.scene;model.rotation.y=Math.PI;let bounds=new THREE.Box3().setFromObject(model);let size=bounds.getSize(new THREE.Vector3());if(size.x>size.z){model.rotation.y+=Math.PI/2;bounds.setFromObject(model);size=bounds.getSize(new THREE.Vector3());}const scale=4.55/Math.max(size.z,.01);model.scale.setScalar(scale);bounds.setFromObject(model);model.position.y=-bounds.min.y;fallback.visible=false;for(const w of wheelMeshes)w.visible=false;car.add(model);car.userData.realBMW=true;message.textContent='BMW M4 COMPETITION — READY';},undefined,error=>{console.error('BMW model load failed',error);message.textContent='BMW MODEL COULD NOT LOAD — USING FALLBACK';});
 const nitroGlow=new THREE.PointLight(0x28aaff,0,12);nitroGlow.position.set(0,.5,-2.8);car.add(nitroGlow);
 const skidMat=new THREE.MeshBasicMaterial({color:0x101313,transparent:true,opacity:.48});const skids=[];
 function skid(x,z,a){const m=new THREE.Mesh(new THREE.PlaneGeometry(.18,1.3),skidMat);m.rotation.x=-Math.PI/2;m.rotation.z=-a;m.position.set(x,.008,z);scene.add(m);skids.push(m);if(skids.length>130)scene.remove(skids.shift());}
@@ -62,15 +45,15 @@ const lightbar= new THREE.Group();police.add(lightbar);box(lightbar,1.05,.12,.28
 const keys={},touch={};let speed=0,heading=0,slip=0,score=0,nitro=100,policeHeat=0,policePhase=0,lastSkid=0;
 const velocity=new THREE.Vector3(),clock=new THREE.Clock();
 const $=s=>document.querySelector(s), speedEl=$('#speed'),scoreEl=$('#score'),gearEl=$('#gear'),message=$('#message'),nitroEl=$('#nitro-fill'),heatEl=$('#heat');
-addEventListener('keydown',e=>{keys[e.code]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();if(e.code==='KeyR')reset();});
+addEventListener('keydown',e=>{keys[e.code]=true;if(['KeyW','ArrowUp'].includes(e.code))startAudio();if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();if(e.code==='KeyR')reset();});
 addEventListener('keyup',e=>keys[e.code]=false);
-document.querySelectorAll('[data-control]').forEach(b=>{const k=b.dataset.control;const down=e=>{e.preventDefault();touch[k]=true;};const up=e=>{e.preventDefault();touch[k]=false;};b.addEventListener('pointerdown',down);b.addEventListener('pointerup',up);b.addEventListener('pointerleave',up);b.addEventListener('pointercancel',up);});
+document.querySelectorAll('[data-control]').forEach(b=>{const k=b.dataset.control;const down=e=>{e.preventDefault();startAudio();touch[k]=true;try{b.setPointerCapture(e.pointerId);}catch(_){}};const up=e=>{e.preventDefault();touch[k]=false;};b.addEventListener('pointerdown',down);b.addEventListener('pointerup',up);b.addEventListener('pointerleave',up);b.addEventListener('pointercancel',up);});
 const pressed=(...c)=>c.some(k=>keys[k]);let audio=null,engineOsc=null,engineGain=null;
 function startAudio(){if(audio)return;const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;audio=new AC();engineOsc=audio.createOscillator();engineGain=audio.createGain();const filter=audio.createBiquadFilter();filter.type='lowpass';filter.frequency.value=450;engineOsc.type='sawtooth';engineOsc.frequency.value=55;engineGain.gain.value=.0001;engineOsc.connect(filter).connect(engineGain).connect(audio.destination);engineOsc.start();}
 function revSound(){if(!audio)return;const o=audio.createOscillator(),g=audio.createGain();o.type='triangle';o.frequency.setValueAtTime(110,audio.currentTime);o.frequency.exponentialRampToValueAtTime(45,audio.currentTime+.45);g.gain.setValueAtTime(.12,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.48);o.connect(g).connect(audio.destination);o.start();o.stop(audio.currentTime+.5);}
 function reset(){car.position.set(0,0,0);heading=0;speed=0;slip=0;score=0;nitro=100;velocity.set(0,0,0);police.visible=false;policeHeat=0;message.textContent='LOS ANGELES — FREE ROAM';}
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.035);const gas=pressed('KeyW','ArrowUp')||touch.accelerate,brake=pressed('KeyS','ArrowDown')||touch.brake,left=pressed('KeyA','ArrowLeft')||touch.left,right=pressed('KeyD','ArrowRight')||touch.right,hand=pressed('Space')||touch.handbrake,boost=(pressed('ShiftLeft','ShiftRight')||touch.nitro)&&nitro>0;
-if(gas)startAudio();if(audio&&audio.state==='suspended')audio.resume();
+if(audio&&audio.state==='suspended')audio.resume();
 if(gas)speed+=(boost?35:18)*dt;else speed-=2.7*dt;if(brake)speed-=31*dt;if(hand)speed-=1.5*dt;if(boost){speed+=23*dt;nitro=Math.max(0,nitro-28*dt);nitroGlow.intensity=3;}else{nitro=Math.min(100,nitro+7*dt);nitroGlow.intensity=0;}speed=THREE.MathUtils.clamp(speed,0,boost?82:59);
 if(engineOsc){engineOsc.frequency.setTargetAtTime(48+speed*2.15,audio.currentTime,.08);engineGain.gain.setTargetAtTime(gas?.045:.008,audio.currentTime,.08);}
 const steer=(right?1:0)-(left?1:0),targetSlip=hand&&speed>7?steer*.95:steer*(speed>12?.23:0);slip=THREE.MathUtils.lerp(slip,targetSlip,Math.min(1,dt*(hand?4:7)));heading+=steer*(.25+Math.min(speed/35,1)*.82)*dt*(speed/12)*(hand?1.6:1);
