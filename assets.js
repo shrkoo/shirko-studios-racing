@@ -6,7 +6,7 @@ export const ASSETS = {
  asphalt: "./assets/textures/asphalt_wet_color.webp",
  asphaltNormal: "./assets/textures/asphalt_wet_normal.webp",
  asphaltRoughness: "./assets/textures/asphalt_wet_roughness.webp",
- playerCar: "./assets/shirko-coupe.glb",
+ playerCar: "./assets/models/car_player_gtr.glb",
  palm: "./assets/models/palm_tree.glb",
  trafficSedan: "./assets/models/traffic_sedan.glb",
  trafficSUV: "./assets/models/traffic_suv.glb",
