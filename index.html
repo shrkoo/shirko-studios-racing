@@ -20,18 +20,18 @@
 <body>
   <div id="game">
     <div class="topbar">
-      <div class="brand"><span class="brand-mark">S</span><div><b>SHIRKO STUDIOS</b><small>STREET DRIFT // PROTOTYPE 0.1</small></div></div>
+      <div class="brand"><span class="brand-mark">S</span><div><b>SHIRKO STUDIOS</b><small>LOS ANGELES // STREET RACING</small></div></div>
       <div class="status"><i></i> FREE ROAM <span>•</span> DAYLIGHT</div>
     </div>
     <div class="hud">
       <div class="speed-panel"><div class="eyebrow">VEHICLE SPEED</div><div class="speed"><span id="speed">000</span><small>KM/H</small></div><div class="gear">GEAR <b id="gear">1</b></div></div>
-      <div class="drift-panel"><div class="eyebrow">DRIFT SCORE</div><div id="score">000000</div><small id="drift-label">KEEP IT SIDEWAYS</small></div>
+      <div class="drift-panel"><div class="eyebrow">DRIFT SCORE</div><div id="score">000000</div><small>KEEP IT SIDEWAYS</small><div class="meter-label">NITRO</div><div class="meter"><i id="nitro-fill"></i></div><div class="meter-label heat-label">POLICE HEAT</div><div class="meter heat"><i id="heat"></i></div></div>
     </div>
     <div class="message" id="message">READY? PRESS ACCELERATE</div>
-    <div class="bottom-hint"><span>WASD / ARROWS</span><span>SPACE — HANDBRAKE</span><span>R — RESET</span></div>
+    <div class="bottom-hint"><span>WASD / ARROWS</span><span>SPACE — HANDBRAKE</span><span>SHIFT — NITRO</span><span>R — RESET</span></div>
     <div class="touch-controls" aria-label="Touch driving controls">
       <div class="steer"><button data-control="left" aria-label="Steer left">◀</button><button data-control="right" aria-label="Steer right">▶</button></div>
-      <div class="pedals"><button data-control="brake" class="brake">BRAKE</button><button data-control="handbrake" class="handbrake">E-BRAKE</button><button data-control="accelerate" class="accelerate">GAS</button></div>
+      <div class="pedals"><button data-control="brake" class="brake">BRAKE</button><button data-control="handbrake" class="handbrake">E-BRAKE</button><button data-control="nitro" class="nitro">NITRO</button><button data-control="accelerate" class="accelerate">GAS</button></div>
     </div>
     <div class="loading" id="loading">BUILDING THE CITY<span>3D ENGINE STARTING</span></div>
   </div>
