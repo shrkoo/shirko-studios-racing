@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#080d0c" />
+  <title>SHIRKO STUDIOS — Street Drift</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="game">
+    <div class="topbar">
+      <div class="brand"><span class="brand-mark">S</span><div><b>SHIRKO STUDIOS</b><small>STREET DRIFT // PROTOTYPE 0.1</small></div></div>
+      <div class="status"><i></i> FREE ROAM <span>•</span> DAYLIGHT</div>
+    </div>
+    <div class="hud">
+      <div class="speed-panel"><div class="eyebrow">VEHICLE SPEED</div><div class="speed"><span id="speed">000</span><small>KM/H</small></div><div class="gear">GEAR <b id="gear">1</b></div></div>
+      <div class="drift-panel"><div class="eyebrow">DRIFT SCORE</div><div id="score">000000</div><small id="drift-label">KEEP IT SIDEWAYS</small></div>
+    </div>
+    <div class="message" id="message">READY? PRESS ACCELERATE</div>
+    <div class="bottom-hint"><span>WASD / ARROWS</span><span>SPACE — HANDBRAKE</span><span>R — RESET</span></div>
+    <div class="touch-controls" aria-label="Touch driving controls">
+      <div class="steer"><button data-control="left" aria-label="Steer left">◀</button><button data-control="right" aria-label="Steer right">▶</button></div>
+      <div class="pedals"><button data-control="brake" class="brake">BRAKE</button><button data-control="handbrake" class="handbrake">E-BRAKE</button><button data-control="accelerate" class="accelerate">GAS</button></div>
+    </div>
+    <div class="loading" id="loading">BUILDING THE CITY<span>3D ENGINE STARTING</span></div>
+  </div>
+  <script type="module" src="./game.js"></script>
+</body>
+</html>
