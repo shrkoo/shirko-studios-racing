@@ -23,8 +23,12 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Check JavaScript syntax
-        run: node --input-type=module --check < game.js
+      - name: Check JavaScript modules
+        run: |
+          set -e
+          for file in game.js $(find src -type f -name '*.js' | sort); do
+            node --input-type=module --check < "$file"
+          done
       - name: Configure Pages
         uses: actions/configure-pages@v5
         with:
