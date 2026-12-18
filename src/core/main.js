@@ -15,7 +15,7 @@ try{
  const scene=new THREE.Scene();scene.background=new THREE.Color(0x252448);scene.fog=new THREE.FogExp2(0x252448,.00048);
  const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,2400);
  const renderer=new THREE.WebGLRenderer({canvas,antialias:false,powerPreference:"high-performance"});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.25));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
- const district=await makeRealLADistrict(scene),car=makeCar(scene),drive=new Drive(car),input=new Input(),hud=new HUD(),audio=new Engine();
+ const district=await makeRealLADistrict(scene);const mapCredit=document.querySelector("#map-credit");if(mapCredit){mapCredit.hidden=!district.isRealMap;if(district.isRealMap)mapCredit.textContent=`© OpenStreetMap contributors • ${district.roadCount} خیابان • ${district.buildingCount} ساختمان`;}const car=makeCar(scene),drive=new Drive(car),input=new Input(),hud=new HUD(),audio=new Engine();
  const night=createNightSystem(scene,camera,car,district),quality=new Quality(renderer,district.sun,enabled=>night.setEffectsEnabled(enabled)),clock=new THREE.Clock();
  const toggle=document.querySelector("#day-night");toggle?.addEventListener("click",()=>{night.setNight(!night.isNight);toggle.textContent=night.isNight?"☀ روز":"☾ شب";});
  const smoke=[],smokeGeometry=new THREE.SphereGeometry(.22,7,6),smokeMaterial=new THREE.MeshBasicMaterial({color:0xb8c1c2,transparent:true,opacity:.2,depthWrite:false});
