@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { GLTFLoader } from "https://unpkg.com/three@0.169.0/examples/jsm/loaders/GLTFLoader.js";
 
 // Lightweight original Shirko coupe. Keeps the public car API used by Drive/HUD.
 export function makeCar(scene){
@@ -61,6 +62,39 @@ export function makeCar(scene){
   const spot=new THREE.SpotLight(0xc9eaff,5,45,.34,.72,1.5);spot.position.set(x,.82,2.15);spot.target=target;body.add(spot);headlights.push(spot);
   const cone=add(body,new THREE.ConeGeometry(4.5,23,12,1,true),new THREE.MeshBasicMaterial({color:0x9ed8ff,transparent:true,opacity:.045,depthWrite:false,side:THREE.DoubleSide}),x,.58,13.8);cone.rotation.x=-Math.PI/2;headlightCones.push(cone);
  }
+
+ // Load the generated Shirko sports coupe asynchronously; keep the procedural car as a safe fallback.
+ const gltfLoader=new GLTFLoader();
+ gltfLoader.load("https://v3b.fal.media/files/b/0ab6f2f1/TdGlcDHuE_WszW2aMiWG1_base_basic_pbr.glb",gltf=>{
+  const modelRoot=new THREE.Group();
+  modelRoot.add(gltf.scene);
+  let box=new THREE.Box3().setFromObject(modelRoot);
+  const size=box.getSize(new THREE.Vector3());
+  // Normalize the longest horizontal axis to the existing vehicle length.
+  if(size.x>size.z){modelRoot.rotation.y=Math.PI/2;modelRoot.updateMatrixWorld(true);box.setFromObject(modelRoot);}
+  const rotatedSize=box.getSize(new THREE.Vector3());
+  const longest=Math.max(rotatedSize.x,rotatedSize.z);
+  if(longest>0)modelRoot.scale.setScalar(4.35/longest);
+  modelRoot.updateMatrixWorld(true);
+  box.setFromObject(modelRoot);
+  const center=box.getCenter(new THREE.Vector3());
+  const floor=box.min.y;
+  modelRoot.position.set(-center.x,-floor,-center.z);
+  modelRoot.traverse(node=>{
+   if(node.isMesh){
+    node.castShadow=true;node.receiveShadow=true;
+    if(node.material){const mats=Array.isArray(node.material)?node.material:[node.material];for(const material of mats){if("envMapIntensity" in material)material.envMapIntensity=1.15;}}
+   }
+  });
+  // Keep the existing wheel groups and driving effects/API; replace only the old body panels.
+  for(const child of [...body.children]){
+   if(wheels.includes(child)||child===flame||child===glow||headlights.includes(child)||headlightCones.includes(child)||headlights.some(light=>light.target===child))continue;
+   child.visible=false;
+  }
+  body.add(modelRoot);
+  car.userData.modelRoot=modelRoot;
+ },undefined,error=>console.warn("Shirko GLB load failed; using built-in car.",error));
+
  car.userData={wheels,flame,glow,body,headlights,headlightCones};
  return car;
 }
