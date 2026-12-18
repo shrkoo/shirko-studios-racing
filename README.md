@@ -1,29 +1,31 @@
-# SHIRKO STUDIOS — Street Drift
+# SHIRKO STUDIOS — Los Angeles Street Racing
 
-A phone-friendly, real-time 3D street-driving prototype built with Three.js.
+A phone-friendly browser-based 3D street-racing prototype built with Three.js.
 
-## Current prototype
-- 3D scene with a third-person follow camera
-- Driveable sports car with acceleration, braking and steering
-- Arcade drift / handbrake handling and live drift score
-- Practice area with roads, markings, buildings and trees
-- Keyboard controls plus on-screen touch controls for phones
+## Current features
+- Los Angeles-inspired downtown grid, distant skyline, hills and palm-lined streets
+- Original BMW-inspired blue sports coupe, modeled procedurally in 3D
+- Third-person chase camera and arcade driving / handbrake drifting
+- Live drift score, nitro boost and police heat / pursuit system
+- Synthesized engine rev audio and nitro visual effect
+- Keyboard and mobile touch controls
 
 ## Play
-Open `index.html` through a static web server or publish this repository with GitHub Pages. Three.js is loaded from jsDelivr, so an internet connection is required.
+Open the GitHub Pages site. Three.js is loaded from jsDelivr, so an internet connection is required.
 
-### Controls
+## Controls
 - **W / ↑** accelerate
 - **S / ↓** brake
 - **A / ←** steer left
 - **D / →** steer right
-- **Space** handbrake
-- **R** reset car
+- **Space** handbrake / drift
+- **Shift** nitro boost
+- **R** reset
 
-On phones, use the on-screen steering, gas, brake and e-brake buttons.
+On phones, use the on-screen controls.
 
-## Roadmap
-This is an early prototype, not a finished open-world game. The handling is arcade-style and needs real-device testing and tuning. Next: collision boundaries, checkpoints, improved vehicle physics, sound, traffic, car customization and missions.
+## Important
+This is an early playable prototype, not a finished open-world AAA game. The car is an original BMW-inspired procedural model, not an official licensed BMW asset. The city is a stylized Los Angeles-inspired environment, not a geographic replica. Engine sound is synthesized in-browser. Police pursuit is an arcade prototype. Realistic vehicle physics, collision systems, traffic, licensed assets, missions, save data and device-by-device testing remain future work.
 
 ## Technology
-JavaScript ES modules · Three.js 0.169 · no build step required.
+JavaScript ES modules · Three.js 0.169 · GitHub Pages · no build step.
