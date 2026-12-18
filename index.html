@@ -8,11 +8,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./style.css" />
+  <link rel="stylesheet" href="./style.css?v=20261218b" />
   <script type="importmap">
     {
       "imports": {
-        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js"
+        "three": "https://unpkg.com/three@0.169.0/build/three.module.js"
       }
     }
   </script>
@@ -35,6 +35,17 @@
     </div>
     <div class="map-credit">DOWNTOWN LOS ANGELES • MAP DATA © OPENSTREETMAP CONTRIBUTORS</div><div class="loading" id="loading">LOADING LOS ANGELES<span>REAL STREET MAP + BMW M4</span></div>
   </div>
-  <script type="module" src="./game.js"></script>
+  <script>
+    window.__RACING_BOOT_TIMEOUT = setTimeout(() => {
+      if (!window.__RACING_GAME_BOOTED__) {
+        const panel = document.getElementById("loading");
+        if (panel) {
+          panel.innerHTML = "GAME ENGINE FAILED TO LOAD<span>NETWORK BLOCKED THE 3D ENGINE. RELOAD OR TRY ANOTHER CONNECTION.</span>";
+          panel.style.background = "rgba(8,13,12,.94)";
+        }
+      }
+    }, 12000);
+  </script>
+  <script type="module" src="./game.js?v=20261218b"></script>
 </body>
 </html>
