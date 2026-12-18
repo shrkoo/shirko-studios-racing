@@ -22,7 +22,7 @@ export function createNightSystem(scene,camera,car,district){
  gl_FragColor=vec4(col,1.0);}`});
  const sky=new THREE.Mesh(new THREE.SphereGeometry(3000,24,16),skyMat);sky.frustumCulled=false;scene.add(sky);
  const cloudMap=cloudTexture(),clouds=[];
- for(let i=0;i<9;i++){const m=new THREE.Sprite(new THREE.SpriteMaterial({map:cloudMap,color:0xffc0b0,transparent:true,opacity:.65,depthWrite:false,fog:false}));m.position.set((i-4)*250,150+i%3*35,-1050-(i%4)*110);m.scale.set(260,105,1);scene.add(m);clouds.push(m);}
+ for(let i=0;i<9;i++){const m=new THREE.Sprite(new THREE.SpriteMaterial({map:cloudMap,color:0xffc0b0,transparent:true,opacity:.65,depthWrite:false,fog:false}));m.position.set((i-4)*250,150+i%3*35,1050+(i%4)*110);m.scale.set(260,105,1);scene.add(m);clouds.push(m);}
  const tex=glowTexture(),sprites=[];
  for(let n=-5;n<=5;n++)for(const side of [-1,1]){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,color:0x8c9cff,transparent:true,opacity:.72,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}));s.position.set(n*90+side*19.1,6.65,side*17);s.scale.set(8,8,1);scene.add(s);sprites.push(s);}
  const carSprites=[];for(const x of [-.62,.62]){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,color:0x9edcff,transparent:true,opacity:.8,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}));s.position.set(x,.84,2.28);s.scale.set(3.5,3.5,1);car.userData.body.add(s);carSprites.push(s);}
