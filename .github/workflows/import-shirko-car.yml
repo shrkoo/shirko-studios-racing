@@ -1,0 +1,46 @@
+name: Import Shirko 3D car model
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/import-shirko-car.yml"
+      - "src/vehicles/car.js"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: import-shirko-car
+  cancel-in-progress: false
+jobs:
+  import-model:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Download and validate GLB
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p assets
+          curl --fail --location --retry 3 --retry-delay 2 \
+            "https://v3b.fal.media/files/b/0ab6f2f1/TdGlcDHuE_WszW2aMiWG1_base_basic_pbr.glb" \
+            --output assets/shirko-coupe.glb
+          test "$(stat -c%s assets/shirko-coupe.glb)" -gt 100000
+          test "$(head -c 4 assets/shirko-coupe.glb)" = "glTF"
+          sha256sum assets/shirko-coupe.glb
+      - name: Commit local model
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/shirko-coupe.glb
+          if git diff --cached --quiet; then
+            echo "Model already present; no commit needed."
+            exit 0
+          fi
+          git commit -m "Add local Shirko coupe GLB asset"
+          git push origin HEAD:main

@@ -65,7 +65,7 @@ export function makeCar(scene){
 
  // Load the generated Shirko sports coupe asynchronously; keep the procedural car as a safe fallback.
  const gltfLoader=new GLTFLoader();
- gltfLoader.load("https://v3b.fal.media/files/b/0ab6f2f1/TdGlcDHuE_WszW2aMiWG1_base_basic_pbr.glb",gltf=>{
+ gltfLoader.load(new URL("../../assets/shirko-coupe.glb", import.meta.url).href,gltf=>{
   const modelRoot=new THREE.Group();
   modelRoot.add(gltf.scene);
   let box=new THREE.Box3().setFromObject(modelRoot);
