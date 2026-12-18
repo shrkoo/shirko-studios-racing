@@ -2,7 +2,7 @@ import * as THREE from "three";
 import {makeRealLADistrict} from "../world/real-la.js";
 import {createTraffic} from "../world/traffic.js";
 import {addCinematicCity} from "../world/cinematic-city.js";
-import {makeCar} from "../vehicles/car.js";
+import {makeCar} from "../vehicles/car.js?v=shirko-black-coupe-1";
 import {Drive} from "../physics/drive.js";
 import {Input} from "./input.js";
 import {Quality} from "./quality.js";
