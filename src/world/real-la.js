@@ -105,7 +105,7 @@ export async function makeRealLADistrict(scene){
   ground.rotation.x=-Math.PI/2;ground.position.y=-.12;ground.receiveShadow=true;scene.add(ground);
   const roadMesh=makeRoadMesh(roads);scene.add(roadMesh);scene.add(makeRoadMarkings(roads));
   const buildingData=makeBuildings(scene,buildings);
-  const sun=new THREE.DirectionalLight(0xffc99b,.28);sun.position.set(-110,170,90);scene.add(sun);
+  const sun=new THREE.DirectionalLight(0xffc99b,.28);sun.position.set(-110,42,90);scene.add(sun);
   const hemi=new THREE.HemisphereLight(0x6b75d8,0x11162d,.65);scene.add(hemi);
   const ambient=new THREE.AmbientLight(0x46518a,.35);scene.add(ambient);
   const setLightingMode=mode=>{
