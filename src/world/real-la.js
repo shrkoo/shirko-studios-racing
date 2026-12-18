@@ -95,7 +95,7 @@ export async function makeRealLADistrict(scene){
    hemi.groundColor.set(night?0x11162d:0x475343);ambient.intensity=night?.35:.5;
   };
   setNight(true);
-  return {sun,hemi,ambient,setNight,isRealMap:true,roadCount:roads.length,buildingCount:buildingData.count};
+  return {sun,hemi,ambient,setNight,isRealMap:true,roadCount:roads.length,buildingCount:buildingData.count,roadPaths:roads.map(w=>(w.geometry||[]).map(p=>localPoint(p.lat,p.lon))).filter(p=>p.length>2)};
  }catch(error){
   console.warn("Real Los Angeles map could not be loaded; using the existing local fallback.",error);
   const fallback=makeProceduralDistrict(scene);
