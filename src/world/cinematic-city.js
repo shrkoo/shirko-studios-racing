@@ -9,7 +9,7 @@ function makeSignTexture(){
 export function addCinematicCity(scene){
  const group=new THREE.Group();group.name="Shirko City sunset dressing";scene.add(group);
  const hill=new THREE.Mesh(new THREE.SphereGeometry(1,20,12),new THREE.MeshStandardMaterial({color:0x51404e,roughness:1}));
- hill.scale.set(980,175,300);hill.position.set(0,55,-1420);group.add(hill);
+ hill.scale.set(980,175,300);hill.position.set(0,55,1420);group.add(hill);
  const sign=new THREE.Mesh(new THREE.PlaneGeometry(190,48),new THREE.MeshBasicMaterial({map:makeSignTexture(),transparent:false,side:THREE.DoubleSide}));
  sign.position.set(0,205,1170);group.add(sign);
  const palmTrunk=new THREE.CylinderGeometry(.22,.48,10,5),trunkMat=new THREE.MeshStandardMaterial({color:0x75513b,roughness:1});
