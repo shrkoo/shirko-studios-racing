@@ -3,19 +3,19 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#090b12"><title>Shirko Studios Racing</title>
-<link rel="stylesheet" href="./style.css?v=shirko-hud-1">
+<link rel="stylesheet" href="./style.css?v=shirko-hud-2">
 <script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.169.0/build/three.module.js"}}</script>
 </head>
 <body>
 <main id="game"><canvas id="view"></canvas>
-<div class="top-left"><span class="keyhint">برای باز کردن منو لمس کنید <b> M </b></span></div>
+<div class="top-left"><span class="keyhint" id="menu-open">برای باز کردن منو لمس کنید <b> M </b></span></div>
 <div class="top-right"><div class="stars" aria-label="سطح تعقیب"><span>★</span><span>★</span><span>★</span><span>★</span><span>★</span></div><div class="money">$248,750</div></div>
 <div class="minimap"><canvas id="map" width="220" height="220"></canvas><div class="compass">N</div><div class="distance">↑ 1.24 km</div><div class="map-bars"><i></i><i></i><i></i></div></div>
 <div class="speedometer"><svg viewBox="0 0 220 150" aria-hidden="true"><path d="M25 125 A85 85 0 1 1 195 125" class="dial"/><path d="M25 125 A85 85 0 0 1 195 125" class="dial-red"/><line id="needle" x1="110" y1="120" x2="110" y2="43" class="needle"/><circle cx="110" cy="120" r="7" class="hub"/></svg><div class="speed-value" id="speed">0</div><div class="speed-unit">km/h</div><div class="gear" id="gear">1</div></div>
-<div class="phone" id="phone"><div class="phone-top"><b>SHIRKO</b><span>◉ ▰</span></div><div class="phone-time" id="phone-time">20:48</div><div class="caller-avatar">M</div><div class="caller">MICHAEL<br><small>INCOMING CALL</small></div><div class="call-actions"><button id="decline">●</button><button id="accept">●</button></div></div>
-<div class="touch-controls"><div class="steer"><button data-key="left">◀</button><button data-key="right">▶</button></div><div class="pedals"><button data-key="brake">ترمز</button><button data-key="handbrake">دریفت</button><button data-key="nitro">نیترو</button><button data-key="gas" class="gas">گاز</button></div></div>
+<div class="phone" id="phone"><div class="phone-top"><b>SHIRKO</b><span>◉ ▰</span></div><div class="phone-time" id="phone-clock">20:48</div><div class="caller-avatar">M</div><div class="caller">MICHAEL<br><small>INCOMING CALL</small></div><div class="call-actions"><button id="decline">●</button><button id="accept">●</button></div></div>
+<div class="touch-controls"><div class="steer"><button data-control="left">◀</button><button data-control="right">▶</button></div><div class="pedals"><button data-control="brake">ترمز</button><button data-control="handbrake">دریفت</button><button data-control="nitro">نیترو</button><button data-control="gas" class="gas">گاز</button></div></div>
 <div id="menu" class="menu"><b>SHIRKO INTERACTION</b><p>رانندگی آزاد • لس‌آنجلس</p><button id="resume">ادامه رانندگی</button></div>
 <div id="loading">SHIRKO STUDIOS<small>در حال ساخت شهر...</small></div>
 <div class="orientation">برای تجربه بهتر گوشی را افقی کن</div>
-</main><script type="module" src="./assets.js?v=1"></script><script type="module" src="./game.js?v=shirko-hud-1"></script>
+</main><script type="module" src="./assets.js?v=1"></script><script type="module" src="./game.js?v=shirko-hud-2"></script>
 </body></html>
