@@ -10,8 +10,33 @@ const hemi=new THREE.HemisphereLight(0xffc7ad,0x302a37,1.8);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xffbd83,3.5);sun.position.set(-180,150,180);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
 const fill=new THREE.DirectionalLight(0x9c8acb,.55);fill.position.set(100,70,-200);scene.add(fill);
 const mat=(c,r=.55,m=0,extra={})=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m,...extra});
-const asphalt=mat(0x252329,.18,.38),white=mat(0xe9e3dc,.48),dark=mat(0x11151b,.5),palmBark=mat(0x493a31),leaf=mat(0x263e35),windowMat=mat(0x718a91,.17,.5,{emissive:0x26343b,emissiveIntensity:.3});
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(2600,2600),mat(0x76605a));ground.rotation.x=-Math.PI/2;ground.position.y=-.18;ground.receiveShadow=true;scene.add(ground);
+function proceduralSurface(base,repeatX,repeatY,bumpScale){
+ const size=256,colorCanvas=document.createElement("canvas"),heightCanvas=document.createElement("canvas");
+ colorCanvas.width=colorCanvas.height=heightCanvas.width=heightCanvas.height=size;
+ const colorCtx=colorCanvas.getContext("2d"),heightCtx=heightCanvas.getContext("2d"),colorData=colorCtx.createImageData(size,size),heightData=heightCtx.createImageData(size,size);
+ const rand=new Uint8Array(size*size);for(let i=0;i<rand.length;i++)rand[i]=Math.random()*256;
+ const baseColor=new THREE.Color(base),br=Math.round(baseColor.r*255),bg=Math.round(baseColor.g*255),bb=Math.round(baseColor.b*255);
+ for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+  const i=(y*size+x)*4,n=rand[y*size+x]/255-.5;
+  const broad=Math.sin(x*.045+Math.sin(y*.027)*2.1)*.20+Math.cos(y*.052+Math.sin(x*.019)*2.4)*.17;
+  const grain=Math.sin(x*.73+y*.41)*.10+Math.cos(y*.91-x*.63)*.08;
+  const v=THREE.MathUtils.clamp(.5+n*.52+broad+grain,0,1),shade=1+(v-.5)*.34;
+  colorData.data[i]=THREE.MathUtils.clamp(br*shade+(v-.5)*17,0,255);
+  colorData.data[i+1]=THREE.MathUtils.clamp(bg*shade+(v-.5)*15,0,255);
+  colorData.data[i+2]=THREE.MathUtils.clamp(bb*shade+(v-.5)*13,0,255);
+  colorData.data[i+3]=255;
+  const h=THREE.MathUtils.clamp(128+(v-.5)*112+grain*35,0,255);
+  heightData.data[i]=heightData.data[i+1]=heightData.data[i+2]=h;heightData.data[i+3]=255;
+ }
+ colorCtx.putImageData(colorData,0,0);heightCtx.putImageData(heightData,0,0);
+ const map=new THREE.CanvasTexture(colorCanvas);map.colorSpace=THREE.SRGBColorSpace;map.wrapS=map.wrapT=THREE.RepeatWrapping;map.repeat.set(repeatX,repeatY);map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+ const bump=new THREE.CanvasTexture(heightCanvas);bump.colorSpace=THREE.NoColorSpace;bump.wrapS=bump.wrapT=THREE.RepeatWrapping;bump.repeat.set(repeatX,repeatY);bump.anisotropy=map.anisotropy;
+ return {map,bump,bumpScale};
+}
+const roadSurface=proceduralSurface(0x29282a,4,180,.075),dirtSurface=proceduralSurface(0x76605a,220,220,.19);
+const asphalt=mat(0xffffff,.34,.07,{map:roadSurface.map,bumpMap:roadSurface.bump,bumpScale:roadSurface.bumpScale});
+const white=mat(0xe9e3dc,.48),dark=mat(0x11151b,.5),palmBark=mat(0x493a31),leaf=mat(0x263e35),windowMat=mat(0x718a91,.17,.5,{emissive:0x26343b,emissiveIntensity:.3});
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(2600,2600),mat(0xffffff,.96,0,{map:dirtSurface.map,bumpMap:dirtSurface.bump,bumpScale:dirtSurface.bumpScale}));ground.rotation.x=-Math.PI/2;ground.position.y=-.18;ground.receiveShadow=true;scene.add(ground);
 const road=new THREE.Mesh(new THREE.PlaneGeometry(46,2400),asphalt);road.rotation.x=-Math.PI/2;road.position.y=0;road.receiveShadow=true;scene.add(road);
 function box(p,w,h,d,m,x,y,z){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;p.add(o);return o}
 for(let x=-19;x<=19;x+=9.5){const edge=new THREE.Mesh(new THREE.PlaneGeometry(.17,2400),white);edge.rotation.x=-Math.PI/2;edge.position.set(x,.025,0);scene.add(edge)}
