@@ -63,12 +63,66 @@ function makeTraffic(type,x,z,color){const g=new THREE.Group();g.position.set(x,
 const traffic=[makeTraffic("sedan",-8,-28,0x171b22),makeTraffic("suv",8,-38,0x080b10),makeTraffic("bus",14,-72,0x34383b),makeTraffic("sedan",-2,-145,0x44464b),makeTraffic("sedan",5,-210,0x262b30)];
 // Police helicopter with independently rotating rotor.
 const heli=new THREE.Group();heli.position.set(105,92,-410);scene.add(heli);const heliBody=mat(0x202a32,.4,.55);const fus=new THREE.Mesh(new THREE.CapsuleGeometry(1.35,5.5,5,10),heliBody);fus.rotation.z=Math.PI/2;heli.add(fus);const tail=box(heli,5,.18,.25,heliBody,-4,0,0);const fin=box(heli,.22,1.5,.25,heliBody,-6,.65,0);const rotor=new THREE.Group();rotor.position.y=1.5;heli.add(rotor);for(let i=0;i<4;i++){const blade=box(rotor,13,.08,.28,mat(0x14191e),0,0,0);blade.rotation.y=i*Math.PI/2}const rotorHub=new THREE.Mesh(new THREE.CylinderGeometry(.25,.25,.35,8),mat(0x555b61));rotorHub.position.y=.12;rotor.add(rotorHub);
-// Player car: load bundled model, with a custom GT-R-like procedural backup.
-const player=new THREE.Group();scene.add(player);const playerBody=new THREE.Group();player.add(playerBody);const black= new THREE.MeshPhysicalMaterial({color:0x080b10,metalness:.86,roughness:.16,clearcoat:1});
-box(playerBody,2.2,.52,4.55,black,0,.72,0);box(playerBody,1.65,.72,1.8,mat(0x15222b,.13,.5),0,1.25,-.2);box(playerBody,2.25,.13,.38,black,0,1.1,-2.05);for(const x of [-.72,-.48,.48,.72]){const lamp=new THREE.Mesh(new THREE.CircleGeometry(.15,16),new THREE.MeshBasicMaterial({color:0xff1734}));lamp.position.set(x,.82,-2.29);playerBody.add(lamp)}for(const x of [-.72,.72]){const exhaust=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,.22,12),mat(0xa6adb3,.2,.9));exhaust.rotation.x=Math.PI/2;exhaust.position.set(x,.42,-2.35);playerBody.add(exhaust)}const spoiler=box(playerBody,2.15,.09,.32,black,0,1.48,-1.98);for(const x of [-.72,.72])box(playerBody,.08,.4,.09,black,x,1.27,-1.95);
-const wheels=[];for(const x of [-1,1])for(const z of [-1.48,1.48]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,.3,20),mat(0x08090b,.9));wheel.rotation.z=Math.PI/2;wheel.position.set(x,.43,z);playerBody.add(wheel);wheels.push(wheel)}
-const brakeLights=[];for(const x of [-.7,.7]){const l=new THREE.PointLight(0xff142a,0,8);l.position.set(x,.8,-2.4);playerBody.add(l);brakeLights.push(l)}
-new GLTFLoader().load("./assets/shirko-coupe.glb",g=>{const model=g.scene;const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3());if(size.x>size.z)model.rotation.y=Math.PI/2;model.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(model),s=b.getSize(new THREE.Vector3());model.scale.setScalar(4.55/Math.max(s.x,s.z));model.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(model);model.position.y=-bb.min.y*model.scale.y;for(const child of [...playerBody.children])if(!wheels.includes(child)&&!brakeLights.includes(child))child.visible=false;playerBody.add(model);model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});},undefined,()=>console.info("Using procedural coupe fallback."));
+// Player car: detailed high-poly classic blue Peykan sedan.
+const player=new THREE.Group();scene.add(player);const playerBody=new THREE.Group();player.add(playerBody);
+const peykanBlue=new THREE.MeshPhysicalMaterial({color:0x0756b9,metalness:.58,roughness:.24,clearcoat:1,clearcoatRoughness:.12});
+const blueDark=new THREE.MeshStandardMaterial({color:0x07336c,metalness:.45,roughness:.3});
+const glass=new THREE.MeshPhysicalMaterial({color:0x101d29,metalness:.22,roughness:.12,transparent:true,opacity:.94,clearcoat:1});
+const chrome=new THREE.MeshStandardMaterial({color:0xc6d0d7,metalness:.92,roughness:.2});
+const rubber=new THREE.MeshStandardMaterial({color:0x090b0e,roughness:.88});
+const lampGlass=new THREE.MeshPhysicalMaterial({color:0xffe6b2,emissive:0xffb95c,emissiveIntensity:.65,roughness:.18});
+const tailGlass=new THREE.MeshStandardMaterial({color:0xc7192b,emissive:0x690815,emissiveIntensity:.55,roughness:.25});
+function roundedPart(w,h,d,r,material,x,y,z,bevel=.07){
+ const s=new THREE.Shape(),hw=w/2,hh=h/2;
+ s.moveTo(-hw+r,-hh);s.lineTo(hw-r,-hh);s.quadraticCurveTo(hw,-hh,hw,-hh+r);
+ s.lineTo(hw,hh-r);s.quadraticCurveTo(hw,hh,hw-r,hh);s.lineTo(-hw+r,hh);
+ s.quadraticCurveTo(-hw,hh,-hw,hh-r);s.lineTo(-hw,-hh+r);s.quadraticCurveTo(-hw,-hh,-hw+r,-hh);
+ const g=new THREE.ExtrudeGeometry(s,{depth:d-2*bevel,steps:1,curveSegments:12,bevelEnabled:true,bevelSegments:5,bevelSize:bevel,bevelThickness:bevel});
+ g.translate(0,0,-(d-2*bevel)/2);g.computeVertexNormals();
+ const m=new THREE.Mesh(g,material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;playerBody.add(m);return m;
+}
+function detailBox(w,h,d,material,x,y,z){return roundedPart(w,h,d,Math.min(.08,w*.18,h*.18),material,x,y,z,.025)}
+// Pressed steel body, distinct bonnet, boot and roof volumes.
+roundedPart(2.12,.62,4.55,.22,peykanBlue,0,.72,0,.09);
+roundedPart(2.04,.22,1.05,.12,peykanBlue,0,1.02,1.62,.055);
+roundedPart(2.04,.2,.9,.12,peykanBlue,0,1.02,-1.72,.05);
+roundedPart(1.76,.86,2.38,.22,peykanBlue,0,1.35,-.12,.12);
+// Classic upright cabin glazing, front and rear screens.
+const windshield=new THREE.Mesh(new THREE.BoxGeometry(1.53,.56,.035),glass);windshield.position.set(0,1.48,.78);windshield.rotation.x=-.24;playerBody.add(windshield);
+const rearGlass=new THREE.Mesh(new THREE.BoxGeometry(1.5,.52,.035),glass);rearGlass.position.set(0,1.49,-1.08);rearGlass.rotation.x=.22;playerBody.add(rearGlass);
+for(const side of [-1,1]){
+ const sx=side*.891;
+ // Side windows divided by the characteristic central B-pillar.
+ for(const z of [-.67,.43]){
+  const win=new THREE.Mesh(new THREE.BoxGeometry(.035,.49,.92),glass);win.position.set(sx,1.48,z);win.rotation.x=z<0?.08:-.08;playerBody.add(win);
+ }
+ detailBox(.055,.48,.07,chrome,sx,1.47,-.12);
+ // Doors, handles, mirrors and chrome beltline.
+ detailBox(.035,.045,.23,chrome,side*1.04,1.04,-.15);
+ detailBox(.18,.12,.22,peykanBlue,side*1.02,1.62,.72);
+ const belt=detailBox(.035,.045,2.35,chrome,side*1.055,.99,-.1);
+}
+// Front grille and four round headlamps.
+detailBox(1.02,.29,.07,chrome,0,.79,2.29);
+for(let i=0;i<9;i++)detailBox(.025,.23,.025,blueDark,-.43+i*.108,.79,2.335);
+for(const x of [-.72,.72]){
+ const headlamp=new THREE.Mesh(new THREE.CylinderGeometry(.19,.19,.075,32),lampGlass);headlamp.rotation.x=Math.PI/2;headlamp.position.set(x,.86,2.31);playerBody.add(headlamp);
+ const tail=new THREE.Mesh(new THREE.BoxGeometry(.34,.28,.07),tailGlass);tail.position.set(x,.82,-2.31);playerBody.add(tail);
+ const indicator=new THREE.Mesh(new THREE.BoxGeometry(.1,.2,.075),lampGlass);indicator.position.set(x*1.16,.83,2.31);playerBody.add(indicator);
+}
+// Full-width chrome bumpers, overriders and rear registration plate.
+detailBox(2.22,.13,.16,chrome,0,.48,2.31);detailBox(2.22,.13,.16,chrome,0,.48,-2.31);
+for(const x of [-.78,.78]){detailBox(.12,.22,.13,chrome,x,.52,2.32);detailBox(.12,.22,.13,chrome,x,.52,-2.32)}
+detailBox(.56,.19,.035,blueDark,0,.72,-2.355);
+// Four detailed wheels with sidewalls, polished steel hubcaps and lug nuts.
+const wheels=[];
+for(const x of [-1,1])for(const z of [-1.48,1.48]){
+ const tire=new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,.27,40,2),rubber);tire.rotation.z=Math.PI/2;tire.position.set(x,.43,z);tire.castShadow=true;playerBody.add(tire);wheels.push(tire);
+ const hub=new THREE.Mesh(new THREE.CylinderGeometry(.255,.255,.29,32,1),chrome);hub.rotation.z=Math.PI/2;hub.position.set(x*1.015,.43,z);playerBody.add(hub);
+ const cap=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,.3,24),blueDark);cap.rotation.z=Math.PI/2;cap.position.set(x*1.02,.43,z);playerBody.add(cap);
+ for(let n=0;n<8;n++){const a=n*Math.PI/4;const lug=new THREE.Mesh(new THREE.SphereGeometry(.025,8,8),chrome);lug.position.set(x*1.17,.43+Math.cos(a)*.18,z+Math.sin(a)*.18);playerBody.add(lug)}
+}
+const brakeLights=[];for(const x of [-.7,.7]){const l=new THREE.PointLight(0xff142a,0,8);l.position.set(x,.82,-2.4);playerBody.add(l);brakeLights.push(l)}
 // Environment fallback gradient and optional panorama.
 new THREE.TextureLoader().load("./assets/textures/skybox_sunset.jpg",t=>{t.mapping=THREE.EquirectangularReflectionMapping;t.colorSpace=THREE.SRGBColorSpace;scene.background=t;scene.environment=t;},undefined,()=>{const c=document.createElement("canvas");c.width=32;c.height=256;const ctx=c.getContext("2d"),grad=ctx.createLinearGradient(0,0,0,256);grad.addColorStop(0,"#51446f");grad.addColorStop(.4,"#d47c83");grad.addColorStop(.78,"#f5a064");grad.addColorStop(1,"#ffd09a");ctx.fillStyle=grad;ctx.fillRect(0,0,32,256);const tex=new THREE.CanvasTexture(c);scene.background=tex;});
 const cloudGroup=new THREE.Group();scene.add(cloudGroup);for(let i=0;i<35;i++){const cloud=new THREE.Mesh(new THREE.SphereGeometry(12+Math.random()*24,8,6),new THREE.MeshBasicMaterial({color:i%2?0xf5b08f:0xc58ca3,transparent:true,opacity:.08,depthWrite:false}));cloud.scale.set(2,.22,.5);cloud.position.set(-450+Math.random()*900,80+Math.random()*110,-700-Math.random()*500);cloudGroup.add(cloud)}
