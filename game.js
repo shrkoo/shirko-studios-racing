@@ -26,7 +26,7 @@ float shirkoFlakeHash(vec3 p){p=fract(p*.1031);p+=dot(p,p.yzx+33.33);return frac
  vec3 flakeLocal=fract(vShirkoPaintWorld*flakeScale)-.5;
  float flakeDot=1.0-smoothstep(.12,.24,length(flakeLocal-(flakeRnd-.5)*.52));
  float flakeOn=step(.79,flakeRnd.z);
- float flakeView=pow(max(dot(normalize(normal),normalize(vViewPosition)),0.0),7.0);
+ float flakeView=pow(max(dot(normalize(normal),normalize(-vViewPosition)),0.0),7.0);
  vec3 flakeColor=mix(vec3(.48,.68,.96),vec3(.92,.97,1.0),flakeRnd.x);
  outgoingLight+=flakeColor*flakeDot*flakeOn*flakeView*.42;
 #include <opaque_fragment>`);
