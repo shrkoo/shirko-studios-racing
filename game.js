@@ -54,7 +54,7 @@ for(let z=-900;z<980;z+=78){palm(-29,z);palm(29,z+15)}
 for(let i=0;i<28;i++){const x=-190+i*14+(Math.random()-.5)*8,h=65+Math.random()*150,w=9+Math.random()*14,d=12+Math.random()*14;const b=box(scene,w,h,d,mat(0x34313b,.42,.3),x,h/2,-760-Math.random()*100);if(i%2===0){const facade=new THREE.Mesh(new THREE.PlaneGeometry(w*.8,h*.82),new THREE.MeshBasicMaterial({color:0xffc18b,transparent:true,opacity:.2}));facade.position.set(x,h*.53,-760-Math.random()*100+d/2+.02);scene.add(facade)}}
 for(let i=0;i<13;i++){const x=175+i*20,h=24+Math.random()*38;const hill=new THREE.Mesh(new THREE.ConeGeometry(42+Math.random()*30,h,7),mat(0xffffff,.92,0,{map:rockSurface.map,bumpMap:rockSurface.bump,normalMap:rockSurface.normal,normalScale:new THREE.Vector2(.5,.5),bumpScale:rockSurface.bumpScale}));hill.position.set(x,h/2-5,-850-i*7);scene.add(hill)}
 // Photogrammetry-scanned rocks (SceneCrate CC0 lightweight GLB).
-const rockAssetLoader=new GLTFLoader();rockAssetLoader.setMeshoptDecoder(MeshoptDecoder);rockAssetLoader.load("./assets/photogrammetry/mossy-boulders.glb",gltf=>{
+const rockAssetLoader=new GLTFLoader();rockAssetLoader.setMeshoptDecoder(MeshoptDecoder);loadChunkedGLB(rockAssetLoader,"./assets/chunks/rocks",3,gltf=>{
  const source=gltf.scene;const scanBounds=new THREE.Box3().setFromObject(source),scanSize=scanBounds.getSize(new THREE.Vector3());
  const maxDim=Math.max(scanSize.x,scanSize.y,scanSize.z);const scale=maxDim>0?5.5/maxDim:1;
  const placements=[[-34,-690],[-40,-810],[36,-760],[42,-910]];
@@ -78,7 +78,8 @@ const heli=new THREE.Group();heli.position.set(105,92,-410);scene.add(heli);cons
 // Player car: detailed high-poly classic blue Peykan sedan.
 const player=new THREE.Group();scene.add(player);
 const vehicleAssetLoader=new GLTFLoader();vehicleAssetLoader.setMeshoptDecoder(MeshoptDecoder);
-vehicleAssetLoader.load("./assets/shirko-coupe.glb",gltf=>{
+async function loadChunkedGLB(loader,base,count,onLoad){try{const parts=await Promise.all(Array.from({length:count},(_,i)=>fetch(base+"."+i+".bin").then(r=>{if(!r.ok)throw new Error("GLB chunk "+i+" unavailable");return r.arrayBuffer()})));const total=parts.reduce((n,p)=>n+p.byteLength,0),joined=new Uint8Array(total);let offset=0;for(const part of parts){joined.set(new Uint8Array(part),offset);offset+=part.byteLength;}loader.parse(joined.buffer,"",onLoad,error=>console.warn("Chunked GLB parse failed",error));}catch(error){console.warn("Chunked GLB unavailable; keeping fallback.",error);}}
+loadChunkedGLB(vehicleAssetLoader,"./assets/chunks/peykan",14,gltf=>{
  const modelRoot=new THREE.Group();modelRoot.add(gltf.scene);
  let bounds=new THREE.Box3().setFromObject(modelRoot),size=bounds.getSize(new THREE.Vector3());
  if(size.x>size.z){modelRoot.rotation.y=Math.PI/2;modelRoot.updateMatrixWorld(true);bounds.setFromObject(modelRoot);size=bounds.getSize(new THREE.Vector3());}
