@@ -13,10 +13,23 @@ const fill=new THREE.DirectionalLight(0x9c8acb,.55);fill.position.set(100,70,-20
 const mat=(c,r=.55,m=0,extra={})=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m,...extra});
 function addFlakeClearcoat(material){
  material.onBeforeCompile=shader=>{
-  shader.vertexShader=shader.vertexShader.replace("#include <common>","#include <common>\\nvarying vec3 vShirkoPaintWorld;");
-  shader.vertexShader=shader.vertexShader.replace("#include <worldpos_vertex>","#include <worldpos_vertex>\\nvShirkoPaintWorld=worldPosition.xyz;");
-  shader.fragmentShader=shader.fragmentShader.replace("#include <common>","#include <common>\\nvarying vec3 vShirkoPaintWorld;\\nfloat shirkoFlakeHash(vec3 p){p=fract(p*.1031);p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}");
-  shader.fragmentShader=shader.fragmentShader.replace("#include <opaque_fragment", "float flakeScale=34.0;\\n vec3 flakeCell=floor(vShirkoPaintWorld*flakeScale);\\n vec3 flakeRnd=vec3(shirkoFlakeHash(flakeCell),shirkoFlakeHash(flakeCell+17.17),shirkoFlakeHash(flakeCell+41.41));\\n vec3 flakeLocal=fract(vShirkoPaintWorld*flakeScale)-.5;\\n float flakeDot=1.0-smoothstep(.12,.24,length(flakeLocal-(flakeRnd-.5)*.52));\\n float flakeOn=step(.79,flakeRnd.z);\\n float flakeView=pow(max(dot(normalize(normal),normalize(vViewPosition)),0.0),7.0);\\n vec3 flakeColor=mix(vec3(.48,.68,.96),vec3(.92,.97,1.0),flakeRnd.x);\\n outgoingLight+=flakeColor*flakeDot*flakeOn*flakeView*.42;\\n #include <opaque_fragment");
+  shader.vertexShader=shader.vertexShader.replace("#include <common>",`#include <common>
+varying vec3 vShirkoPaintWorld;`);
+  shader.vertexShader=shader.vertexShader.replace("#include <worldpos_vertex>",`#include <worldpos_vertex>
+vShirkoPaintWorld=worldPosition.xyz;`);
+  shader.fragmentShader=shader.fragmentShader.replace("#include <common>",`#include <common>
+varying vec3 vShirkoPaintWorld;
+float shirkoFlakeHash(vec3 p){p=fract(p*.1031);p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}`);
+  shader.fragmentShader=shader.fragmentShader.replace("#include <opaque_fragment>",`float flakeScale=34.0;
+ vec3 flakeCell=floor(vShirkoPaintWorld*flakeScale);
+ vec3 flakeRnd=vec3(shirkoFlakeHash(flakeCell),shirkoFlakeHash(flakeCell+17.17),shirkoFlakeHash(flakeCell+41.41));
+ vec3 flakeLocal=fract(vShirkoPaintWorld*flakeScale)-.5;
+ float flakeDot=1.0-smoothstep(.12,.24,length(flakeLocal-(flakeRnd-.5)*.52));
+ float flakeOn=step(.79,flakeRnd.z);
+ float flakeView=pow(max(dot(normalize(normal),normalize(vViewPosition)),0.0),7.0);
+ vec3 flakeColor=mix(vec3(.48,.68,.96),vec3(.92,.97,1.0),flakeRnd.x);
+ outgoingLight+=flakeColor*flakeDot*flakeOn*flakeView*.42;
+#include <opaque_fragment>`);
  };
  material.customProgramCacheKey=()=> "shirko-clearcoat-flakes-v1";
  material.needsUpdate=true;
