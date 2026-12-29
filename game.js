@@ -7,6 +7,20 @@ scene.background=new THREE.Color(0xe98e70);scene.fog=new THREE.FogExp2(0x9c6870,
 const camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.1,2800);
 const renderer=new THREE.WebGLRenderer({canvas:$("#view"),antialias:!isMobile,powerPreference:"low-power"});
 renderer.setPixelRatio(Math.min(devicePixelRatio,isMobile?.82:1.5));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;renderer.shadowMap.enabled=!isMobile;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+// Throttled real-time cube reflections for the player paint; deliberately low-cost on phones.
+let dynamicReflectionTarget=null,dynamicReflectionCamera=null,dynamicReflectionFrame=0;
+function bindDynamicReflection(root){
+ if(!dynamicReflectionTarget||!root)return;
+ const apply=m=>{if(!m||!("envMap" in m))return;const name=(m.name||"").toLowerCase();if(m===peykanBlue||m===chrome||/paint|body|blue|exterior|car.?shell|chrome|metal/.test(name)){m.envMap=dynamicReflectionTarget.texture;m.envMapIntensity=isMobile?.72:1.05;m.needsUpdate=true;}};
+ if(root.isMaterial)apply(root);else root.traverse?.(node=>{if(node.isMesh){const list=Array.isArray(node.material)?node.material:[node.material];list.forEach(apply);}});
+}
+function setupDynamicReflections(){
+ const size=isMobile?64:128;
+ dynamicReflectionTarget=new THREE.WebGLCubeRenderTarget(size,{generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter,magFilter:THREE.LinearFilter,type:THREE.UnsignedByteType});
+ dynamicReflectionTarget.texture.mapping=THREE.CubeReflectionMapping;
+ dynamicReflectionCamera=new THREE.CubeCamera(.1,650,dynamicReflectionTarget);scene.add(dynamicReflectionCamera);
+ bindDynamicReflection(playerBody);
+}
 const hemi=new THREE.HemisphereLight(0xffc7ad,0x302a37,1.8);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xffbd83,3.5);sun.position.set(-180,58,180);sun.castShadow=true;sun.shadow.mapSize.set(768,768);sun.shadow.camera.left=-90;sun.shadow.camera.right=90;sun.shadow.camera.top=90;sun.shadow.camera.bottom=-90;sun.shadow.bias=-.00015;scene.add(sun);
 const fill=new THREE.DirectionalLight(0x9c8acb,.55);fill.position.set(100,70,-200);scene.add(fill);
@@ -113,6 +127,7 @@ loadChunkedGLB(vehicleAssetLoader,"./assets/chunks/peykan",18,gltf=>{
  modelRoot.traverse(node=>{if(node.isMesh){node.castShadow=!isMobile;node.receiveShadow=!isMobile;if(node.material){const mats=Array.isArray(node.material)?node.material:[node.material];const updated=mats.map(m=>{if("envMapIntensity" in m)m.envMapIntensity=1.1;const n=(m.name||"").toLowerCase(),c=m.color;const blue=c&&c.b>c.r*1.08&&c.b>c.g*1.04;if(/paint|body|blue|exterior|car.?shell/.test(n)||blue){const paint=m.isMeshPhysicalMaterial?m.clone():new THREE.MeshPhysicalMaterial().copy(m);paint.clearcoat=1;paint.clearcoatRoughness=.1;return addFlakeClearcoat(paint);}return m;});node.material=Array.isArray(node.material)?updated:updated[0];}}});
  for(const child of [...playerBody.children])if(!brakeLights.includes(child))child.visible=false;
  playerBody.add(modelRoot);
+ bindDynamicReflection(modelRoot);
  player.userData.detailedCar=modelRoot;
 },undefined,error=>console.warn("Detailed Peykan GLB unavailable; keeping built-in fallback.",error));
 
@@ -176,6 +191,7 @@ for(const x of [-1,1])for(const z of [-1.48,1.48]){
  for(let n=0;n<8;n++){const a=n*Math.PI/4;const lug=new THREE.Mesh(new THREE.SphereGeometry(.025,8,8),chrome);lug.position.set(x*1.17,.43+Math.cos(a)*.18,z+Math.sin(a)*.18);playerBody.add(lug)}
 }
 const brakeLights=[];for(const x of [-.7,.7]){const l=new THREE.PointLight(0xff142a,0,8);l.position.set(x,.82,-2.4);playerBody.add(l);brakeLights.push(l)}
+setupDynamicReflections();
 // Environment fallback gradient and optional panorama.
 new THREE.TextureLoader().load("./assets/textures/skybox_sunset.jpg",t=>{t.mapping=THREE.EquirectangularReflectionMapping;t.colorSpace=THREE.SRGBColorSpace;scene.background=t;scene.environment=t;},undefined,()=>{const c=document.createElement("canvas");c.width=32;c.height=256;const ctx=c.getContext("2d"),grad=ctx.createLinearGradient(0,0,0,256);grad.addColorStop(0,"#51446f");grad.addColorStop(.4,"#d47c83");grad.addColorStop(.78,"#f5a064");grad.addColorStop(1,"#ffd09a");ctx.fillStyle=grad;ctx.fillRect(0,0,32,256);const tex=new THREE.CanvasTexture(c);scene.background=tex;});
 const cloudGroup=new THREE.Group();scene.add(cloudGroup);for(let i=0;i<35;i++){const cloud=new THREE.Mesh(new THREE.SphereGeometry(12+Math.random()*24,8,6),new THREE.MeshBasicMaterial({color:i%2?0xf5b08f:0xc58ca3,transparent:true,opacity:.08,depthWrite:false}));cloud.scale.set(2,.22,.5);cloud.position.set(-450+Math.random()*900,80+Math.random()*110,-700-Math.random()*500);cloudGroup.add(cloud)}
@@ -190,5 +206,11 @@ let speed=0,gear=1,heading=0,steer=0,drift=0,worldTravel=0;const maxSpeed=245,cl
 let lastFrame=0;function animate(now=0){requestAnimationFrame(animate);if(isMobile&&now-lastFrame<32)return;lastFrame=now;const dt=Math.min(1/30,.035);const gas=keys.w||keys.arrowup||touch.gas,brake=keys.s||keys.arrowdown||touch.brake,left=keys.a||keys.arrowleft||touch.left,right=keys.d||keys.arrowright||touch.right,nitro=keys.shift||touch.nitro,hand=keys.space||touch.handbrake;
 if(!menu.classList.contains("open")){if(gas)speed+=(nitro?38:20)*dt;else speed-=6.5*dt;if(brake)speed-=42*dt;if(hand){speed-=3*dt;drift=Math.min(1,drift+dt*2.2)}else drift=Math.max(0,drift-dt*1.5);speed=THREE.MathUtils.clamp(speed,0,maxSpeed);const turn=(left?1:0)-(right?1:0);steer=THREE.MathUtils.lerp(steer,turn,.12);heading+=steer*dt*(.45+speed/90)*(hand?1.5:1);player.position.x=THREE.MathUtils.clamp(player.position.x+Math.sin(heading)*speed*dt*.105,-11,11);worldTravel+=speed*dt*.36;player.rotation.y=heading;playerBody.rotation.z=-steer*drift*.07;for(const w of wheels)w.rotation.x-=speed*dt*.12;for(const l of brakeLights)l.intensity=brake?3.5:0;gear=speed<1?1:Math.min(6,1+Math.floor(speed/41))}
 const roadShift=(worldTravel%260);road.position.z=roadShift;camera.fov=60+speed*.016;camera.updateProjectionMatrix();camera.position.set(player.position.x-Math.sin(heading)*8,6.1+speed*.004,14+roadShift);camera.lookAt(player.position.x,1.15,-13+roadShift);heli.rotation.y+=dt*.15;rotor.rotation.y+=dt*14;for(const t of traffic)t.position.z+=dt*speed*.12;if(traffic[0].position.z>35)traffic[0].position.z=-250;
-$("#speed").textContent=String(Math.round(speed));$("#gear").textContent=String(gear);$("#needle").style.transform="rotate("+(-135+speed/maxSpeed*270)+"deg)";const clockNow=new Date();if(clock)clock.textContent=clockNow.getHours().toString().padStart(2,"0")+":"+clockNow.getMinutes().toString().padStart(2,"0");renderer.render(scene,camera)}
+$("#speed").textContent=String(Math.round(speed));$("#gear").textContent=String(gear);$("#needle").style.transform="rotate("+(-135+speed/maxSpeed*270)+"deg)";const clockNow=new Date();if(clock)clock.textContent=clockNow.getHours().toString().padStart(2,"0")+":"+clockNow.getMinutes().toString().padStart(2,"0");if(dynamicReflectionCamera&&dynamicReflectionTarget&&dynamicReflectionFrame++%(isMobile?42:12)===0){
+ const wasVisible=player.visible;player.visible=false;
+ try{dynamicReflectionCamera.position.set(player.position.x,player.position.y+1.05,player.position.z);dynamicReflectionCamera.update(renderer,scene);}
+ catch(error){console.warn("Dynamic car reflections skipped.",error)}
+ finally{player.visible=wasVisible;}
+ }
+ renderer.render(scene,camera)}
 animate();addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,isMobile?1.05:1.5))});window.__shirkoBooted=true;$("#loading").classList.add("hide");setTimeout(()=>$("#loading")?.remove(),700);
