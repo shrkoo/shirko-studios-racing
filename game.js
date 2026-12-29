@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { GLTFLoader } from "https://unpkg.com/three@0.169.0/examples/jsm/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "https://unpkg.com/three@0.169.0/examples/jsm/libs/meshopt_decoder.module.js";
 
 const $=s=>document.querySelector(s),isMobile=matchMedia("(max-width: 700px)").matches,scene=new THREE.Scene();
 scene.background=new THREE.Color(0xe98e70);scene.fog=new THREE.FogExp2(0x9c6870,.00115);
@@ -53,7 +54,7 @@ for(let z=-900;z<980;z+=78){palm(-29,z);palm(29,z+15)}
 for(let i=0;i<28;i++){const x=-190+i*14+(Math.random()-.5)*8,h=65+Math.random()*150,w=9+Math.random()*14,d=12+Math.random()*14;const b=box(scene,w,h,d,mat(0x34313b,.42,.3),x,h/2,-760-Math.random()*100);if(i%2===0){const facade=new THREE.Mesh(new THREE.PlaneGeometry(w*.8,h*.82),new THREE.MeshBasicMaterial({color:0xffc18b,transparent:true,opacity:.2}));facade.position.set(x,h*.53,-760-Math.random()*100+d/2+.02);scene.add(facade)}}
 for(let i=0;i<13;i++){const x=175+i*20,h=24+Math.random()*38;const hill=new THREE.Mesh(new THREE.ConeGeometry(42+Math.random()*30,h,7),mat(0xffffff,.92,0,{map:rockSurface.map,bumpMap:rockSurface.bump,normalMap:rockSurface.normal,normalScale:new THREE.Vector2(.5,.5),bumpScale:rockSurface.bumpScale}));hill.position.set(x,h/2-5,-850-i*7);scene.add(hill)}
 // Photogrammetry-scanned rocks (SceneCrate CC0 lightweight GLB).
-new GLTFLoader().load("./assets/photogrammetry/mossy-boulders.glb",gltf=>{
+const rockAssetLoader=new GLTFLoader();rockAssetLoader.setMeshoptDecoder(MeshoptDecoder);rockAssetLoader.load("./assets/photogrammetry/mossy-boulders.glb",gltf=>{
  const source=gltf.scene;const scanBounds=new THREE.Box3().setFromObject(source),scanSize=scanBounds.getSize(new THREE.Vector3());
  const maxDim=Math.max(scanSize.x,scanSize.y,scanSize.z);const scale=maxDim>0?5.5/maxDim:1;
  const placements=[[-34,-690],[-40,-810],[36,-760],[42,-910]];
@@ -76,7 +77,7 @@ const traffic=[makeTraffic("sedan",-8,-28,0x171b22),makeTraffic("suv",8,-38,0x08
 const heli=new THREE.Group();heli.position.set(105,92,-410);scene.add(heli);const heliBody=mat(0x202a32,.4,.55);const fus=new THREE.Mesh(new THREE.CapsuleGeometry(1.35,5.5,5,10),heliBody);fus.rotation.z=Math.PI/2;heli.add(fus);const tail=box(heli,5,.18,.25,heliBody,-4,0,0);const fin=box(heli,.22,1.5,.25,heliBody,-6,.65,0);const rotor=new THREE.Group();rotor.position.y=1.5;heli.add(rotor);for(let i=0;i<4;i++){const blade=box(rotor,13,.08,.28,mat(0x14191e),0,0,0);blade.rotation.y=i*Math.PI/2}const rotorHub=new THREE.Mesh(new THREE.CylinderGeometry(.25,.25,.35,8),mat(0x555b61));rotorHub.position.y=.12;rotor.add(rotorHub);
 // Player car: detailed high-poly classic blue Peykan sedan.
 const player=new THREE.Group();scene.add(player);
-const vehicleAssetLoader=new GLTFLoader();
+const vehicleAssetLoader=new GLTFLoader();vehicleAssetLoader.setMeshoptDecoder(MeshoptDecoder);
 vehicleAssetLoader.load("./assets/shirko-coupe.glb",gltf=>{
  const modelRoot=new THREE.Group();modelRoot.add(gltf.scene);
  let bounds=new THREE.Box3().setFromObject(modelRoot),size=bounds.getSize(new THREE.Vector3());
