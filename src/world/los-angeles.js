@@ -268,6 +268,7 @@ export async function loadLosAngelesDistrict(scene, options = {}) {
   const windowMaterial = new THREE.MeshPhysicalMaterial({ color: 0x344c5a, roughness: 0.18, metalness: 0.48, clearcoat: 0.7 });
   const windowLimit = mobile ? 15000 : 28000;
   const windows = new THREE.InstancedMesh(new THREE.BoxGeometry(1.35, 1.15, 0.065), windowMaterial, windowLimit);
+  windows.count = 0;
   const dummy = new THREE.Object3D();
   let buildingCount = 0;
   for (const element of selectedBuildings) {
