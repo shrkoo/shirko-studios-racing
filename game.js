@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "https://unpkg.com/three@0.169.0/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "https://unpkg.com/three@0.169.0/examples/jsm/libs/meshopt_decoder.module.js";
+import { loadLosAngelesDistrict } from "./src/world/los-angeles.js";
 
 const $=s=>document.querySelector(s),isMobile=matchMedia("(max-width: 700px)").matches,scene=new THREE.Scene();
 scene.background=new THREE.Color(0xe98e70);scene.fog=new THREE.FogExp2(0x9c6870,.00115);
@@ -245,10 +246,24 @@ const menu=$("#menu");function toggleMenu(v){menu.classList.toggle("open",v)}$("
 $("#accept").onclick=$("#decline").onclick=()=>$("#phone").classList.remove("visible");
 function scheduleCall(){setTimeout(()=>{$("#phone").classList.add("visible");setTimeout(()=>$("#phone").classList.remove("visible"),11000);scheduleCall()},150000+Math.random()*60000)}setTimeout(scheduleCall,35000);
 function drawMap(){const c=$("#map"),ctx=c.getContext("2d");ctx.fillStyle="#111923";ctx.fillRect(0,0,240,240);ctx.strokeStyle="#4a535c";ctx.lineWidth=8;for(let i=0;i<8;i++){ctx.beginPath();ctx.moveTo(i*35,0);ctx.lineTo(i*35,240);ctx.stroke();ctx.beginPath();ctx.moveTo(0,i*35);ctx.lineTo(240,i*35);ctx.stroke()}ctx.strokeStyle="#b56be8";ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(115,228);ctx.lineTo(115,167);ctx.lineTo(157,126);ctx.lineTo(157,52);ctx.stroke();ctx.fillStyle="#fff";ctx.beginPath();ctx.moveTo(120,98);ctx.lineTo(109,120);ctx.lineTo(131,120);ctx.fill();ctx.fillStyle="#e9c88d";ctx.fillRect(35,52,15,15);ctx.fillStyle="#d99d7b";ctx.fillRect(185,65,16,16)}drawMap();
-let speed=0,gear=1,heading=0,steer=0,drift=0,worldTravel=0;const maxSpeed=245,clock=$("#phone-clock");
+let cityBounds=null;const cityLoading=$("#loading-status");
+loadLosAngelesDistrict(scene,{mobile:isMobile,onStatus:message=>{if(cityLoading)cityLoading.textContent=message;}}).then(result=>{
+ if(!result)return;
+ player.position.set(result.origin.x,0,result.origin.z);cityBounds=result.bounds;
+ for(const vehicle of traffic){vehicle.position.x+=result.mapOffset.x;vehicle.position.z+=result.mapOffset.z;}
+ heli.position.x+=result.mapOffset.x;heli.position.z+=result.mapOffset.z;
+ if(cityLoading)cityLoading.textContent="لس‌آنجلس آماده شد • "+result.buildings+" ساختمان سه‌بعدی";
+}).catch(error=>{
+ console.warn("Los Angeles OSM district unavailable; using built-in city fallback.",error);
+ if(cityLoading)cityLoading.textContent="نقشه آنلاین در دسترس نبود؛ شهر جایگزین بارگذاری شد";
+}).finally(()=>{
+ $("#loading")?.classList.add("hide");
+ setTimeout(()=>$("#loading")?.remove(),700);
+});
+let speed=0,gear=1,heading=0,steer=0,drift=0;const maxSpeed=245,clock=$("#phone-clock");
 let lastFrame=0;function animate(now=0){requestAnimationFrame(animate);if(isMobile&&now-lastFrame<32)return;lastFrame=now;const dt=Math.min(1/30,.035);const gas=keys.w||keys.arrowup||touch.gas,brake=keys.s||keys.arrowdown||touch.brake,left=keys.a||keys.arrowleft||touch.left,right=keys.d||keys.arrowright||touch.right,nitro=keys.shift||touch.nitro,hand=keys.space||touch.handbrake;
-if(!menu.classList.contains("open")){if(gas)speed+=(nitro?38:20)*dt;else speed-=6.5*dt;if(brake)speed-=42*dt;if(hand){speed-=3*dt;drift=Math.min(1,drift+dt*2.2)}else drift=Math.max(0,drift-dt*1.5);speed=THREE.MathUtils.clamp(speed,0,maxSpeed);const turn=(left?1:0)-(right?1:0);steer=THREE.MathUtils.lerp(steer,turn,.12);heading+=steer*dt*(.45+speed/90)*(hand?1.5:1);player.position.x=THREE.MathUtils.clamp(player.position.x+Math.sin(heading)*speed*dt*.105,-11,11);worldTravel+=speed*dt*.36;player.rotation.y=heading;playerBody.rotation.z=-steer*drift*.07;for(const w of wheels)w.rotation.x-=speed*dt*.12;for(const l of brakeLights)l.intensity=brake?3.5:0;gear=speed<1?1:Math.min(6,1+Math.floor(speed/41))}
-const roadShift=(worldTravel%260);road.position.z=roadShift;camera.fov=60+speed*.016;camera.updateProjectionMatrix();camera.position.set(player.position.x-Math.sin(heading)*8,6.1+speed*.004,14+roadShift);camera.lookAt(player.position.x,1.15,-13+roadShift);heli.rotation.y+=dt*.15;rotor.rotation.y+=dt*14;for(const t of traffic)t.position.z+=dt*speed*.12;if(traffic[0].position.z>35)traffic[0].position.z=-250;
+if(!menu.classList.contains("open")){if(gas)speed+=(nitro?38:20)*dt;else speed-=6.5*dt;if(brake)speed-=42*dt;if(hand){speed-=3*dt;drift=Math.min(1,drift+dt*2.2)}else drift=Math.max(0,drift-dt*1.5);speed=THREE.MathUtils.clamp(speed,0,maxSpeed);const turn=(left?1:0)-(right?1:0);steer=THREE.MathUtils.lerp(steer,turn,.12);heading+=steer*dt*(.45+speed/90)*(hand?1.5:1);player.position.x+=Math.sin(heading)*speed*dt*.105;player.position.z-=Math.cos(heading)*speed*dt*.105;if(cityBounds){player.position.x=THREE.MathUtils.clamp(player.position.x,cityBounds.minX,cityBounds.maxX);player.position.z=THREE.MathUtils.clamp(player.position.z,cityBounds.minZ,cityBounds.maxZ);}player.rotation.y=heading;playerBody.rotation.z=-steer*drift*.07;for(const w of wheels)w.rotation.x-=speed*dt*.12;for(const l of brakeLights)l.intensity=brake?3.5:0;gear=speed<1?1:Math.min(6,1+Math.floor(speed/41))}
+camera.fov=60+speed*.016;camera.updateProjectionMatrix();camera.position.set(player.position.x-Math.sin(heading)*8,6.1+speed*.004,player.position.z+Math.cos(heading)*14);camera.lookAt(player.position.x,1.15,player.position.z-Math.cos(heading)*13);heli.rotation.y+=dt*.15;rotor.rotation.y+=dt*14;for(const t of traffic){t.position.z+=dt*speed*.12;if(t.position.z>player.position.z+35)t.position.z=player.position.z-250;}
 $("#speed").textContent=String(Math.round(speed));$("#gear").textContent=String(gear);$("#needle").style.transform="rotate("+(-135+speed/maxSpeed*270)+"deg)";const clockNow=new Date();if(clock)clock.textContent=clockNow.getHours().toString().padStart(2,"0")+":"+clockNow.getMinutes().toString().padStart(2,"0");if(dynamicReflectionCamera&&dynamicReflectionTarget&&dynamicReflectionFrame++%(isMobile?42:12)===0){
  const wasVisible=player.visible;player.visible=false;
  try{dynamicReflectionCamera.position.set(player.position.x,player.position.y+1.05,player.position.z);dynamicReflectionCamera.update(renderer,scene);}
@@ -256,4 +271,4 @@ $("#speed").textContent=String(Math.round(speed));$("#gear").textContent=String(
  finally{player.visible=wasVisible;}
  }
  renderer.render(scene,camera)}
-animate();addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,isMobile?1.05:1.5))});window.__shirkoBooted=true;$("#loading").classList.add("hide");setTimeout(()=>$("#loading")?.remove(),700);
+animate();addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,isMobile?1.05:1.5))});window.__shirkoBooted=true;
