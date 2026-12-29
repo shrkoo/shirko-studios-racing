@@ -37,7 +37,7 @@ jobs:
           test "$(stat -c%s assets/photogrammetry/mossy-boulders.glb)" -gt 100000
           test "$(head -c 4 assets/photogrammetry/mossy-boulders.glb)" = "glTF"
           npm install --global @gltf-transform/cli
-          gltf-transform optimize assets/shirko-coupe.glb /tmp/peykan-optimized.glb --compress meshopt --texture-compress webp --texture-size 1024
+          gltf-transform optimize assets/shirko-coupe.glb /tmp/peykan-optimized.glb --compress meshopt --texture-compress webp --texture-size 256
           test "$(stat -c%s /tmp/peykan-optimized.glb)" -gt 100000
           test "$(head -c 4 /tmp/peykan-optimized.glb)" = "glTF"
           mv /tmp/peykan-optimized.glb assets/shirko-coupe.glb
