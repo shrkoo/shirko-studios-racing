@@ -282,5 +282,5 @@ export async function loadLosAngelesDistrict(scene, options = {}) {
   const origin = { x: ORIGIN_X + nearest.x, z: nearest.z };
   const bounds = { minX: ORIGIN_X - 820, maxX: ORIGIN_X + 820, minZ: -620, maxZ: 620 };
   onStatus("مرکز لس‌آنجلس آماده شد");
-  return { origin, bounds, buildings: buildingCount, roads: selectedRoads.length, trees: treeCount };
+  return { origin, mapOffset: { x: ORIGIN_X, z: 0 }, bounds, buildings: buildingCount, roads: selectedRoads.length, trees: treeCount };
 }
