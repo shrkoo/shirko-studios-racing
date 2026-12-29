@@ -79,7 +79,7 @@ const heli=new THREE.Group();heli.position.set(105,92,-410);scene.add(heli);cons
 const player=new THREE.Group();scene.add(player);
 const vehicleAssetLoader=new GLTFLoader();vehicleAssetLoader.setMeshoptDecoder(MeshoptDecoder);
 async function loadChunkedGLB(loader,base,count,onLoad){try{const parts=await Promise.all(Array.from({length:count},(_,i)=>fetch(base+"."+i+".bin").then(r=>{if(!r.ok)throw new Error("GLB chunk "+i+" unavailable");return r.arrayBuffer()})));const total=parts.reduce((n,p)=>n+p.byteLength,0),joined=new Uint8Array(total);let offset=0;for(const part of parts){joined.set(new Uint8Array(part),offset);offset+=part.byteLength;}loader.parse(joined.buffer,"",onLoad,error=>console.warn("Chunked GLB parse failed",error));}catch(error){console.warn("Chunked GLB unavailable; keeping fallback.",error);}}
-loadChunkedGLB(vehicleAssetLoader,"./assets/chunks/peykan",14,gltf=>{
+loadChunkedGLB(vehicleAssetLoader,"./assets/chunks/peykan",18,gltf=>{
  const modelRoot=new THREE.Group();modelRoot.add(gltf.scene);
  let bounds=new THREE.Box3().setFromObject(modelRoot),size=bounds.getSize(new THREE.Vector3());
  if(size.x>size.z){modelRoot.rotation.y=Math.PI/2;modelRoot.updateMatrixWorld(true);bounds.setFromObject(modelRoot);size=bounds.getSize(new THREE.Vector3());}
