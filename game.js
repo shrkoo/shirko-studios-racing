@@ -81,6 +81,49 @@ const asphalt=mat(0xffffff,.68,.035,{map:roadSurface.map,bumpMap:roadSurface.bum
 const white=mat(0xe9e3dc,.48),dark=mat(0x11151b,.5),palmBark=mat(0x493a31),leaf=mat(0x263e35),windowMat=mat(0x718a91,.17,.5,{emissive:0x26343b,emissiveIntensity:.3});
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(2600,2600),mat(0xffffff,.96,0,{map:dirtSurface.map,bumpMap:dirtSurface.bump,bumpScale:dirtSurface.bumpScale}));ground.rotation.x=-Math.PI/2;ground.position.y=-.18;ground.receiveShadow=true;scene.add(ground);
 const road=new THREE.Mesh(new THREE.PlaneGeometry(46,2400),asphalt);road.rotation.x=-Math.PI/2;road.position.y=0;road.receiveShadow=true;scene.add(road);
+// Dense roadside city district: sidewalks, curbs, varied architecture and lit windows.
+const sidewalkMat=mat(0x77777a,.9),curbMat=mat(0xaaa6a0,.82),buildingMats=[0x5a5554,0x77716b,0x494d55,0x8a786a,0x5c6268].map(c=>mat(c,.82,.08));
+const windowMatLit=new THREE.MeshStandardMaterial({color:0xffd6a0,emissive:0xffa94f,emissiveIntensity:1.15,roughness:.42});
+const windowMatDark=new THREE.MeshStandardMaterial({color:0x26323b,emissive:0x18232c,emissiveIntensity:.18,roughness:.5});
+for(const side of [-1,1]){
+ const sidewalk=new THREE.Mesh(new THREE.PlaneGeometry(12,2400),sidewalkMat);sidewalk.rotation.x=-Math.PI/2;sidewalk.position.set(side*29,.015,0);scene.add(sidewalk);
+ const curb=new THREE.Mesh(new THREE.BoxGeometry(.42,.24,2400),curbMat);curb.position.set(side*23.2,.12,0);curb.receiveShadow=true;scene.add(curb);
+}
+const windowGeo=new THREE.BoxGeometry(.12,1.05,1.45),windowInstances=new THREE.InstancedMesh(windowGeo,windowMatLit,900);
+const darkWindowInstances=new THREE.InstancedMesh(windowGeo,windowMatDark,900);
+const dummy=new THREE.Object3D();let litCount=0,darkCount=0;
+for(const side of [-1,1]){
+ for(let row=0;row<10;row++){
+  const z=-850+row*188;
+  for(let col=0;col<3;col++){
+   const x=side*(39+col*24+(Math.random()-.5)*5),w=13+Math.random()*9,d=17+Math.random()*15,h=18+Math.random()*52;
+   const building=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),buildingMats[Math.floor(Math.random()*buildingMats.length)]);
+   building.position.set(x,h/2,z+(Math.random()-.5)*28);building.castShadow=!isMobile;building.receiveShadow=!isMobile;scene.add(building);
+   const roof=new THREE.Mesh(new THREE.BoxGeometry(w*.88,.8,d*.86),mat(0x34363b,.9));
+   roof.position.set(x,h+.35,building.position.z);scene.add(roof);
+   // Rooftop mechanical units break up the skyline silhouette.
+   if(row%2===0){const unit=new THREE.Mesh(new THREE.BoxGeometry(w*.28,1.8,d*.22),mat(0x55575b,.75));unit.position.set(x-w*.2,h+1.6,building.position.z);scene.add(unit);}
+   const faceX=x-side*(w/2+.09),faceZ=building.position.z;
+   const floors=Math.max(2,Math.floor(h/4.2)),bays=Math.max(2,Math.floor(d/4.2));
+   for(let fy=0;fy<floors;fy++)for(let bz=0;bz<bays;bz++){
+    dummy.position.set(faceX,2.1+fy*3.65,faceZ-d/2+2.2+bz*4.05);dummy.rotation.set(0,side===1?Math.PI/2:-Math.PI/2,0);dummy.scale.set(1,1,1);dummy.updateMatrix();
+    if(Math.random()>.43&&litCount<900)windowInstances.setMatrixAt(litCount++,dummy.matrix);
+    else if(darkCount<900)darkWindowInstances.setMatrixAt(darkCount++,dummy.matrix);
+   }
+   // Ground-floor storefront glazing and a restrained illuminated sign.
+   if(col<2){const shop=new THREE.Mesh(new THREE.BoxGeometry(.16,2.7,d*.72),new THREE.MeshBasicMaterial({color:0x9bc4ce,transparent:true,opacity:.26}));shop.position.set(faceX,1.65,faceZ);scene.add(shop);}
+  }
+ }
+}
+windowInstances.count=litCount;darkWindowInstances.count=darkCount;windowInstances.instanceMatrix.needsUpdate=true;darkWindowInstances.instanceMatrix.needsUpdate=true;scene.add(darkWindowInstances,windowInstances);
+// Repeating street lamps with warm emissive heads; no per-lamp dynamic lights.
+const lampMetal=mat(0x292d32,.48,.72),lampGlow=new THREE.MeshBasicMaterial({color:0xffc58a});
+for(let z=-860;z<940;z+=105)for(const side of [-1,1]){
+ const x=side*25.8,pole=new THREE.Mesh(new THREE.CylinderGeometry(.075,.12,7.2,8),lampMetal);pole.position.set(x,3.6,z);scene.add(pole);
+ const arm=new THREE.Mesh(new THREE.BoxGeometry(1.6,.09,.1),lampMetal);arm.position.set(x-side*.72,7.05,z);scene.add(arm);
+ const head=new THREE.Mesh(new THREE.BoxGeometry(.62,.16,.34),lampGlow);head.position.set(x-side*1.35,6.94,z);scene.add(head);
+}
+
 function box(p,w,h,d,m,x,y,z){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;p.add(o);return o}
 for(let x=-19;x<=19;x+=9.5){const edge=new THREE.Mesh(new THREE.PlaneGeometry(.17,2400),white);edge.rotation.x=-Math.PI/2;edge.position.set(x,.025,0);scene.add(edge)}
 for(let lane=-13.5;lane<=13.5;lane+=9){for(let z=-900;z<920;z+=46){const d=new THREE.Mesh(new THREE.PlaneGeometry(.19,14),white);d.rotation.x=-Math.PI/2;d.position.set(lane,.028,z);scene.add(d)}}
