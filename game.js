@@ -11,6 +11,17 @@ const hemi=new THREE.HemisphereLight(0xffc7ad,0x302a37,1.8);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xffbd83,3.5);sun.position.set(-180,58,180);sun.castShadow=true;sun.shadow.mapSize.set(768,768);sun.shadow.camera.left=-90;sun.shadow.camera.right=90;sun.shadow.camera.top=90;sun.shadow.camera.bottom=-90;sun.shadow.bias=-.00015;scene.add(sun);
 const fill=new THREE.DirectionalLight(0x9c8acb,.55);fill.position.set(100,70,-200);scene.add(fill);
 const mat=(c,r=.55,m=0,extra={})=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m,...extra});
+function addFlakeClearcoat(material){
+ material.onBeforeCompile=shader=>{
+  shader.vertexShader=shader.vertexShader.replace("#include <common>","#include <common>\\nvarying vec3 vShirkoPaintWorld;");
+  shader.vertexShader=shader.vertexShader.replace("#include <worldpos_vertex>","#include <worldpos_vertex>\\nvShirkoPaintWorld=worldPosition.xyz;");
+  shader.fragmentShader=shader.fragmentShader.replace("#include <common>","#include <common>\\nvarying vec3 vShirkoPaintWorld;\\nfloat shirkoFlakeHash(vec3 p){p=fract(p*.1031);p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}");
+  shader.fragmentShader=shader.fragmentShader.replace("#include <opaque_fragment", "float flakeScale=34.0;\\n vec3 flakeCell=floor(vShirkoPaintWorld*flakeScale);\\n vec3 flakeRnd=vec3(shirkoFlakeHash(flakeCell),shirkoFlakeHash(flakeCell+17.17),shirkoFlakeHash(flakeCell+41.41));\\n vec3 flakeLocal=fract(vShirkoPaintWorld*flakeScale)-.5;\\n float flakeDot=1.0-smoothstep(.12,.24,length(flakeLocal-(flakeRnd-.5)*.52));\\n float flakeOn=step(.79,flakeRnd.z);\\n float flakeView=pow(max(dot(normalize(normal),normalize(vViewPosition)),0.0),7.0);\\n vec3 flakeColor=mix(vec3(.48,.68,.96),vec3(.92,.97,1.0),flakeRnd.x);\\n outgoingLight+=flakeColor*flakeDot*flakeOn*flakeView*.42;\\n #include <opaque_fragment");
+ };
+ material.customProgramCacheKey=()=> "shirko-clearcoat-flakes-v1";
+ material.needsUpdate=true;
+ return material;
+}
 function proceduralSurface(base,repeatX,repeatY,bumpScale){
  const size=256,colorCanvas=document.createElement("canvas"),heightCanvas=document.createElement("canvas");
  colorCanvas.width=colorCanvas.height=heightCanvas.width=heightCanvas.height=size;
@@ -86,7 +97,7 @@ loadChunkedGLB(vehicleAssetLoader,"./assets/chunks/peykan",18,gltf=>{
  const longest=Math.max(size.x,size.z);if(longest>0)modelRoot.scale.setScalar(4.55/longest);
  modelRoot.updateMatrixWorld(true);bounds.setFromObject(modelRoot);
  const center=bounds.getCenter(new THREE.Vector3());modelRoot.position.set(-center.x,-bounds.min.y,-center.z);
- modelRoot.traverse(node=>{if(node.isMesh){node.castShadow=!isMobile;node.receiveShadow=!isMobile;if(node.material){const mats=Array.isArray(node.material)?node.material:[node.material];for(const m of mats){if("envMapIntensity" in m)m.envMapIntensity=1.1;}}}});
+ modelRoot.traverse(node=>{if(node.isMesh){node.castShadow=!isMobile;node.receiveShadow=!isMobile;if(node.material){const mats=Array.isArray(node.material)?node.material:[node.material];const updated=mats.map(m=>{if("envMapIntensity" in m)m.envMapIntensity=1.1;const n=(m.name||"").toLowerCase(),c=m.color;const blue=c&&c.b>c.r*1.08&&c.b>c.g*1.04;if(/paint|body|blue|exterior|car.?shell/.test(n)||blue){const paint=m.isMeshPhysicalMaterial?m.clone():new THREE.MeshPhysicalMaterial().copy(m);paint.clearcoat=1;paint.clearcoatRoughness=.1;return addFlakeClearcoat(paint);}return m;});node.material=Array.isArray(node.material)?updated:updated[0];}}});
  for(const child of [...playerBody.children])if(!brakeLights.includes(child))child.visible=false;
  playerBody.add(modelRoot);
  player.userData.detailedCar=modelRoot;
@@ -94,7 +105,7 @@ loadChunkedGLB(vehicleAssetLoader,"./assets/chunks/peykan",18,gltf=>{
 
 const contactCanvas=document.createElement("canvas");contactCanvas.width=contactCanvas.height=128;const contactCtx=contactCanvas.getContext("2d"),contactGrad=contactCtx.createRadialGradient(64,64,5,64,64,62);contactGrad.addColorStop(0,"rgba(0,0,0,.42)");contactGrad.addColorStop(.55,"rgba(0,0,0,.18)");contactGrad.addColorStop(1,"rgba(0,0,0,0)");contactCtx.fillStyle=contactGrad;contactCtx.fillRect(0,0,128,128);const contactShadow=new THREE.Mesh(new THREE.PlaneGeometry(5.2,8.2),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(contactCanvas),transparent:true,depthWrite:false,opacity:.8}));contactShadow.rotation.x=-Math.PI/2;contactShadow.position.y=.018;player.add(contactShadow);
 const playerBody=new THREE.Group();player.add(playerBody);
-const peykanBlue=new THREE.MeshPhysicalMaterial({color:0x0756b9,metalness:.58,roughness:.24,clearcoat:1,clearcoatRoughness:.12});
+const peykanBlue=addFlakeClearcoat(new THREE.MeshPhysicalMaterial({color:0x0756b9,metalness:.58,roughness:.24,clearcoat:1,clearcoatRoughness:.1}));
 const blueDark=new THREE.MeshStandardMaterial({color:0x07336c,metalness:.45,roughness:.3});
 const glass=new THREE.MeshPhysicalMaterial({color:0x101d29,metalness:.22,roughness:.12,transparent:true,opacity:.94,clearcoat:1});
 const chrome=new THREE.MeshStandardMaterial({color:0xc6d0d7,metalness:.92,roughness:.2});
