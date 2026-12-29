@@ -26,18 +26,24 @@ jobs:
           set -euo pipefail
           mkdir -p assets
           curl --fail --location --retry 3 --retry-delay 2 \
-            "https://v3b.fal.media/files/b/0ab6f2f1/TdGlcDHuE_WszW2aMiWG1_base_basic_pbr.glb" \
+            "https://v3b.fal.media/files/b/0ab85be0/PqHL_3fZC_0L8Llz2he2T_base_basic_pbr.glb" \
             --output assets/shirko-coupe.glb
+          mkdir -p assets/photogrammetry
+          curl --fail --location --retry 3 --retry-delay 2 \
+            "https://scenecrate.com/worlds/free/glowcap-cluster/lightweight.glb" \
+            --output assets/photogrammetry/mossy-boulders.glb
           test "$(stat -c%s assets/shirko-coupe.glb)" -gt 100000
           test "$(head -c 4 assets/shirko-coupe.glb)" = "glTF"
-          sha256sum assets/shirko-coupe.glb
+          test "$(stat -c%s assets/photogrammetry/mossy-boulders.glb)" -gt 100000
+          test "$(head -c 4 assets/photogrammetry/mossy-boulders.glb)" = "glTF"
+          sha256sum assets/shirko-coupe.glb assets/photogrammetry/mossy-boulders.glb
       - name: Commit local model
         shell: bash
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add assets/shirko-coupe.glb
+          git add assets/shirko-coupe.glb assets/photogrammetry/mossy-boulders.glb
           if git diff --cached --quiet; then
             echo "Model already present; no commit needed."
             exit 0
